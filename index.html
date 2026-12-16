@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PRO Terminal: BTC & Oro + Copiloto IA</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <!-- Google Font: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #0b0f17;
+        color: #e2e8f0;
+        overflow-x: hidden;
+      }
+      .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: #0f1520;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #1e293b;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #334155;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen flex flex-col bg-[#0b0f17] text-slate-200 selection:bg-teal-500/30">
+
+    <!-- =========================================================
+         1. BARRA SUPERIOR (ACTIVO + TEMPORALIDADES + CONTROLES)
+         ========================================================= -->
+    <header class="sticky top-0 z-30 bg-[#0f1520]/95 backdrop-blur border-b border-slate-800/90 px-3 py-2.5">
+      <div class="max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-2">
+
+        <!-- Logo + Selector Exclusivo BTC / ORO -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-2 bg-teal-500/10 border border-teal-500/30 px-2.5 py-1.5 rounded-xl">
+            <i class="fa-solid fa-radar text-teal-400 text-sm"></i>
+            <span class="font-extrabold tracking-tight text-xs sm:text-sm text-white">djorge<span class="text-teal-400">leal</span></span>
+          </div>
+
+          <!-- Switch BTCUSDT vs XAUUSD -->
+          <div class="inline-flex bg-[#141c2b] p-1 rounded-xl border border-slate-800">
+            <button id="btn-asset-btc" onclick="setAsset('BTCUSDT')"
+              class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-slate-800 text-white shadow">
+              <i class="fa-brands fa-bitcoin text-amber-400"></i>
+              <span>BTCUSDT</span>
+              <span id="hdr-btc-price" class="font-mono text-[11px] text-emerald-400 hidden md:inline">--</span>
+            </button>
+            <button id="btn-asset-xau" onclick="setAsset('XAUUSD')"
+              class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white">
+              <i class="fa-solid fa-coins text-yellow-400"></i>
+              <span>XAUUSD</span>
+              <span id="hdr-xau-price" class="font-mono text-[11px] text-emerald-400 hidden md:inline">--</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Selector Exclusivo Temporalidades: 1m, 3m, 5m, 15m, 4h -->
+        <div class="flex items-center gap-1 bg-[#141c2b] p-1 rounded-xl border border-slate-800">
+          <button onclick="setTimeframe('1m')" data-tf="1m" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all">1m</button>
+          <button onclick="setTimeframe('3m')" data-tf="3m" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all">3m</button>
+          <button onclick="setTimeframe('5m')" data-tf="5m" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white shadow transition-all">5m</button>
+          <button onclick="setTimeframe('15m')" data-tf="15m" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all">15m</button>
+          <button onclick="setTimeframe('4h')" data-tf="4h" class="tf-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all">4h</button>
+        </div>
+
+        <!-- Interruptor Tendencia 4h + Sonido/Push + Telegram -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btn-trend-filter" onclick="toggleTrendFilter()"
+            class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-teal-500/15 border-teal-500/40 text-teal-300"
+            title="Cuando está activo, solo dibuja Order Blocks alineados con la tendencia 4h">
+            <i id="icon-trend-filter" class="fa-solid fa-toggle-on text-sm text-teal-400"></i>
+            <span class="hidden sm:inline">Solo tendencia 4h</span>
+            <span class="sm:hidden">4h</span>
+          </button>
+
+          <button id="btn-sound" onclick="toggleSoundPush()"
+            class="p-2 rounded-xl bg-[#141c2b] hover:bg-slate-800 border border-slate-700/80 text-emerald-400 transition-all"
+            title="Sonido y Notificaciones Push del navegador">
+            <i id="icon-sound" class="fa-solid fa-bell text-xs sm:text-sm"></i>
+          </button>
+
+          <button id="btn-tg-dispatch" onclick="toggleTelegramDispatch()"
+            class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-semibold transition-all"
+            title="Activa o desactiva el envío automático a /api/telegram en Vercel">
+            <i class="fa-brands fa-telegram text-sm text-sky-400"></i>
+            <span class="hidden md:inline">Telegram API</span>
+            <span id="tg-status-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         2. CONTENEDOR PRINCIPAL: GRÁFICO + CUADROS + COPILOTO IA
+         ========================================================= -->
+    <main class="flex-1 max-w-[1920px] w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-2.5 p-2 sm:p-3">
+
+      <!-- COLUMNA IZQUIERDA / CENTRAL: GRÁFICO + DOS CUADROS EN VIVO -->
+      <section class="lg:col-span-8 flex flex-col gap-2.5 min-w-0">
+
+        <!-- TARJETA DEL GRÁFICO DE VELAS -->
+        <div class="bg-[#0f1520] border border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-xl">
+          <!-- Sub-barra informativa del gráfico -->
+          <div class="px-3 py-2 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] bg-[#121927]">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+              <span id="chart-title" class="font-bold text-white">BTCUSDT · 5m</span>
+              <span id="candle-countdown-badge" class="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-amber-300 font-mono text-[11px] font-bold tabular-nums" title="Tiempo restante para el cierre de la vela actual">⏱ --:--</span>
+              <span id="chart-feed-label" class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-[10px]">CONECTANDO BINANCE...</span>
+              <span id="chart-ohlc" class="font-mono text-slate-400 hidden sm:inline tabular-nums">O: -- H: -- L: -- C: --</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-frc-toggle" onclick="toggleWilliamsFractals()" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-300 text-[11px] font-semibold transition-all" title="Mostrar u ocultar Último Máximo y Mínimo (Fractales de Williams)">
+                <i class="fa-solid fa-up-down mr-1"></i>Fractales
+              </button>
+              <button id="btn-ghost-toggle" onclick="toggleGhostCandle()" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-300 text-[11px] font-semibold transition-all" title="Mostrar u ocultar la Vela Fantasma de Proyección">
+                <i class="fa-solid fa-ghost mr-1"></i>Vela Fantasma
+              </button>
+              <button id="btn-fvg-toggle" onclick="toggleFVG()" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-300 text-[11px] font-semibold transition-all" title="Mostrar u ocultar zonas FVG 50%, Breakaway e IFVG">
+                <i class="fa-solid fa-layer-group mr-1"></i>FVG / IFVG
+              </button>
+              <button id="btn-vp-toggle" onclick="toggleVolumeProfile()" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-300 text-[11px] font-semibold transition-all" title="Mostrar u ocultar el Perfil de Volumen Lateral (POC / VAH / VAL)">
+                <i class="fa-solid fa-chart-bar mr-1"></i>Perfil Vol.
+              </button>
+              <button onclick="simulateNewOBEvent()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-[11px] font-semibold transition-all" title="Simula un impulso con barrido de liquidez y creación de Order Block">
+                <i class="fa-solid fa-bolt mr-1"></i>Simular OB Pro
+              </button>
+              <button id="btn-clear-sim" onclick="clearSimulation()" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[11px] font-semibold transition-all" title="Elimina la simulación y restaura los datos reales">
+                <i class="fa-solid fa-rotate-left mr-1"></i>Quitar Simulación
+              </button>
+              <button onclick="resetChartView()" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium transition-all" title="Centrar gráfico">
+                <i class="fa-solid fa-crosshairs"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Banner aviso Modo Limpio (solo 1m y 3m) -->
+          <div id="clean-mode-banner" class="hidden px-3 py-1.5 bg-indigo-500/15 border-b border-indigo-500/30 text-indigo-200 text-xs flex items-center justify-between">
+            <span><i class="fa-solid fa-sparkles text-indigo-400 mr-1.5"></i><strong>Modo Limpio (<span id="clean-tf-label">1m</span>):</strong> Solo se muestran <strong>BOS</strong> y <strong>CHoCH</strong>. Cuadros y cajas OB ocultos automáticamente.</span>
+            <button onclick="setTimeframe('5m')" class="underline text-indigo-300 hover:text-white font-semibold ml-2">Ir a 5m</button>
+          </div>
+
+          <!-- Tablita Compacta de Herramientas de Dibujo (Táctil + Mouse) -->
+          <div id="drawing-toolbar" class="px-2.5 py-1.5 bg-[#0d131f] border-b border-slate-800/80 flex items-center gap-1 overflow-x-auto text-[11px]">
+            <button onclick="setDrawingTool('cursor')" data-tool="cursor" class="draw-tool-btn px-2 py-1 rounded-lg bg-teal-600 text-white font-semibold flex items-center gap-1 shrink-0" title="Cursor / Mover y Zoom libre 2D">
+              <i class="fa-solid fa-arrow-pointer"></i><span class="hidden sm:inline">Cursor</span>
+            </button>
+            <button onclick="setDrawingTool('hline')" data-tool="hline" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Línea Horizontal">
+              <i class="fa-solid fa-minus"></i><span>Línea H</span>
+            </button>
+            <button onclick="setDrawingTool('trendline')" data-tool="trendline" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Línea de Tendencia">
+              <i class="fa-solid fa-slash"></i><span>Tendencia</span>
+            </button>
+            <button onclick="setDrawingTool('hray')" data-tool="hray" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Rayo Horizontal">
+              <i class="fa-solid fa-arrow-right-long"></i><span>Rayo H</span>
+            </button>
+            <button onclick="setDrawingTool('rect')" data-tool="rect" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Rectángulo">
+              <i class="fa-regular fa-square"></i><span>Rectángulo</span>
+            </button>
+            <button onclick="setDrawingTool('fib')" data-tool="fib" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Retroceso / Extensión Fibonacci (1, 0.618, 0, -0.382, -0.618, -1)">
+              <i class="fa-solid fa-bars-staggered"></i><span>Fibo</span>
+            </button>
+            <button onclick="setDrawingTool('path')" data-tool="path" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Ruta de múltiples puntos">
+              <i class="fa-solid fa-diagram-project"></i><span>Ruta</span>
+            </button>
+            <button onclick="setDrawingTool('text')" data-tool="text" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Leyenda de texto">
+              <i class="fa-solid fa-font"></i><span>Leyenda</span>
+            </button>
+            <button onclick="setDrawingTool('pricelabel')" data-tool="pricelabel" class="draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0" title="Etiqueta de Precio">
+              <i class="fa-solid fa-tag"></i><span>Precio</span>
+            </button>
+            <button id="btn-finish-path" onclick="finishActivePath()" class="hidden px-2 py-1 rounded-lg bg-emerald-600 text-white font-bold shrink-0">
+              <i class="fa-solid fa-check mr-1"></i>Cerrar Ruta
+            </button>
+            <button id="btn-delete-selected" onclick="deleteSelectedDrawing()" class="hidden px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-semibold flex items-center gap-1 shrink-0" title="Eliminar solo el dibujo seleccionado">
+              <i class="fa-solid fa-eraser"></i><span>Borrar Selecc.</span>
+            </button>
+            <button onclick="clearCurrentDrawings()" class="ml-auto px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 font-medium flex items-center gap-1 shrink-0" title="Borrar todos los dibujos de este gráfico">
+              <i class="fa-solid fa-trash-can"></i><span class="hidden sm:inline">Borrar Todo</span>
+            </button>
+          </div>
+
+          <!-- Modal inline liviano para escribir Leyenda sin usar prompt() -->
+          <div id="legend-input-bar" class="hidden px-3 py-1.5 bg-slate-900 border-b border-teal-500/40 flex items-center gap-2 text-xs">
+            <span class="text-teal-300 font-semibold shrink-0"><i class="fa-solid fa-font mr-1"></i>Leyenda:</span>
+            <input id="legend-text-field" type="text" placeholder="Escribe tu nota en el gráfico..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-white focus:outline-none focus:border-teal-500" />
+            <button onclick="confirmLegendPlacement()" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-500 text-white font-bold">Poner</button>
+            <button onclick="cancelLegendPlacement()" class="px-2 py-1 rounded-lg bg-slate-800 text-slate-400 hover:text-white">Cancelar</button>
+          </div>
+
+          <!-- Contenedor Responsive del Canvas del Gráfico -->
+          <div id="chart-wrapper" class="relative w-full h-[360px] sm:h-[440px] lg:h-[490px] bg-[#090d14]">
+            <canvas id="trading-canvas" class="w-full h-full cursor-crosshair"></canvas>
+
+            <!-- Leyenda flotante minimalista arriba izquierda -->
+            <div id="chart-legend" class="absolute top-2.5 left-2.5 pointer-events-none flex flex-wrap gap-1.5 text-[10px] font-semibold">
+              <span class="px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700/70 text-emerald-400">BOS / CHoCH</span>
+              <span class="full-mode-legend px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700/70 text-teal-300">Order Blocks Pro (LIQ✓ / LIQ DETRÁS)</span>
+              <span class="full-mode-legend px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700/70 text-amber-300">FVG 50% / IFVG</span>
+              <span class="full-mode-legend px-2 py-0.5 rounded bg-slate-900/85 border border-slate-700/70 text-sky-300">Vela Fantasma</span>
+            </div>
+
+            <!-- Tooltip de vela al pasar mouse/dedo -->
+            <div id="crosshair-tooltip" class="hidden absolute top-2.5 right-2.5 pointer-events-none bg-slate-900/90 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] font-mono text-slate-200 shadow-lg"></div>
+          </div>
+        </div>
+
+        <!-- DOS CUADROS EN VIVO (SE OCULTAN EN 1m Y 3m) -->
+        <div id="live-tables-container" class="grid grid-cols-1 xl:grid-cols-2 gap-2.5">
+
+          <!-- CUADRO 1: ACTIVO / SESGO / VEL-PRES / DIARIA -->
+          <div class="bg-[#0f1520] border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+            <div class="px-3 py-2 bg-[#141c2b] border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold tracking-wide text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-gauge-high text-teal-400"></i> CUADRO 1 · SESGO Y PRESIÓN
+              </span>
+              <span class="text-[10px] text-slate-400 font-mono">4h &amp; 5m LIVE</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-900/80 text-slate-400 text-[10px] uppercase tracking-wider border-b border-slate-800">
+                    <th class="py-2 px-2.5 font-bold">Activo</th>
+                    <th class="py-2 px-2.5 font-bold text-center">Sesgo</th>
+                    <th class="py-2 px-2.5 font-bold text-center">Vel / Pres</th>
+                    <th class="py-2 px-2.5 font-bold text-center">Diaria</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-bias-body" class="divide-y divide-slate-800/70 font-medium">
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- CUADRO 2: OB LIVE (ORO 4h/15m/5m & BTC 4h/15m/5m) -->
+          <div class="bg-[#0f1520] border border-slate-800 rounded-2xl overflow-hidden shadow-lg">
+            <div class="px-3 py-2 bg-[#141c2b] border-b border-slate-800 flex items-center justify-between">
+              <span class="text-xs font-bold tracking-wide text-slate-200 flex items-center gap-1.5">
+                <i class="fa-solid fa-layer-group text-amber-400"></i> CUADRO 2 · OB LIVE
+              </span>
+              <span class="text-[10px] text-slate-400 font-mono">Toque para ir al TF</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-900/80 text-slate-400 text-[10px] uppercase tracking-wider border-b border-slate-800">
+                    <th class="py-2 px-2.5 font-bold">OB Live</th>
+                    <th class="py-2 px-2.5 font-bold text-center">Bloque</th>
+                    <th class="py-2 px-2.5 font-bold text-center">Prob / Reg</th>
+                    <th class="py-2 px-2.5 font-bold text-right">Zona</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl-ob-body" class="divide-y divide-slate-800/70 font-medium">
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- COLUMNA DERECHA: COPILOTO IA INTEGRADO + CENTRO DE ALERTAS -->
+      <aside class="lg:col-span-4 bg-[#0f1520] border border-slate-800 rounded-2xl flex flex-col overflow-hidden shadow-xl min-h-[480px] lg:h-[calc(100vh-76px)] lg:sticky lg:top-[62px]">
+
+        <!-- Cabecera del Panel Copiloto & Alertas -->
+        <div class="p-3 bg-[#141c2b] border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white shadow">
+              <i class="fa-solid fa-robot text-sm"></i>
+            </div>
+            <div>
+              <h2 class="text-xs sm:text-sm font-bold text-white leading-tight">Copiloto IA &amp; Alertas</h2>
+              <p class="text-[11px] text-emerald-400 flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Conectado al motor en vivo
+              </p>
+            </div>
+          </div>
+
+          <!-- Pestañas Chat IA vs Historial Alertas -->
+          <div class="inline-flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-[11px]">
+            <button id="tab-copilot" onclick="switchSideTab('copilot')" class="px-2.5 py-1 rounded-lg font-bold bg-slate-800 text-white">Copiloto</button>
+            <button id="tab-alerts" onclick="switchSideTab('alerts')" class="px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white flex items-center gap-1">
+              Alertas
+              <span id="alert-badge" class="px-1.5 py-0.2 rounded-full bg-rose-500 text-white text-[10px]">0</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- VISTA A: CHAT COPILOTO IA -->
+        <div id="view-copilot-chat" class="flex-1 flex flex-col min-h-0">
+          <!-- Acciones rápidas de lectura -->
+          <div class="p-2.5 border-b border-slate-800/80 bg-[#111723] flex flex-col gap-1.5">
+            <button onclick="askCopilotQuick('Analiza el Order Block activo, la liquidez (LIQ✓ / LIQ DETRÁS), el régimen COMP/EXP y si el movimiento actual va con 4h o parece barrido.')"
+              class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white text-xs font-bold shadow flex items-center justify-center gap-2 transition-all">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Analizar OB y Movimiento Actual</span>
+            </button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="askCopilotQuick('¿Este OB tiene riesgo de romperse por liquidez detrás o ir contra 4h?')"
+                class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-slate-800 border border-slate-700/70 text-[11px] text-slate-300 font-medium truncate">
+                ¿Se puede romper el OB?
+              </button>
+              <button onclick="askCopilotQuick('Compara cómo están Oro y BTC ahora mismo en 4h y 5m.')"
+                class="py-1.5 px-2 rounded-lg bg-slate-800/90 hover:bg-slate-800 border border-slate-700/70 text-[11px] text-slate-300 font-medium truncate">
+                Comparar Oro vs BTC
+              </button>
+            </div>
+          </div>
+
+          <!-- Mensajes del chat -->
+          <div id="chat-messages" class="flex-1 overflow-y-auto p-3 space-y-3 text-xs leading-relaxed">
+            <div class="bg-slate-800/80 border border-slate-700/70 rounded-2xl rounded-tl-sm p-3 text-slate-200">
+              <p class="font-bold text-teal-400 mb-1"><i class="fa-solid fa-shield-halved mr-1"></i>Terminal SMC Activa</p>
+              <p>Conectada en tiempo real a <strong>Binance</strong> (<code>BTCUSDT</code> Spot y <code>XAUUSDT</code> Futuros), con navegación libre 2D estilo TradingView, Fractales de Williams, Vela Fantasma, FVG/IFVG, Perfil de Volumen Lateral y dibujos editables persistentes.</p>
+            </div>
+          </div>
+
+          <!-- Input para escribir al copiloto -->
+          <form onsubmit="handleChatSubmit(event)" class="p-2.5 border-t border-slate-800 bg-[#121927] flex items-center gap-2">
+            <input id="chat-input" type="text" placeholder="Pregúntame sobre el OB, BOS o liquidez..."
+              class="flex-1 bg-slate-900 border border-slate-700/90 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500" />
+            <button type="submit" class="p-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white transition-all">
+              <i class="fa-solid fa-paper-plane text-xs"></i>
+            </button>
+          </form>
+        </div>
+
+        <!-- VISTA B: CENTRO DE NOTIFICACIONES / ALERTAS OB -->
+        <div id="view-alerts-center" class="hidden flex-1 flex flex-col min-h-0">
+          <div class="p-2.5 border-b border-slate-800 flex items-center justify-between bg-[#121927]">
+            <span class="text-[11px] font-semibold text-slate-300">Disparo automático: OB Prob &ge; 65%</span>
+            <div class="flex items-center gap-2">
+              <button onclick="sendTestServerTelegram()" class="text-[11px] text-sky-400 hover:text-sky-300 font-semibold">Probar /api/telegram</button>
+              <button onclick="clearAlertsLog()" class="text-[11px] text-slate-400 hover:text-rose-400 font-medium">Limpiar</button>
+            </div>
+          </div>
+          <div id="alerts-list" class="flex-1 overflow-y-auto p-2.5 space-y-2 text-xs">
+            <div class="text-center text-slate-500 py-8 px-4">
+              <i class="fa-regular fa-bell-slash text-2xl mb-2 block text-slate-600"></i>
+              Aún no hay alertas nuevas en esta sesión. Cuando se forme un Order Block con probabilidad &ge; 65% aparecerá aquí y se enviará vía <code>/api/telegram</code> en Vercel.
+            </div>
+          </div>
+        </div>
+
+      </aside>
+    </main>
+
+    <!-- Contenedor de Toasts Flotantes -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- =========================================================
+         MOTOR JAVASCRIPT COMPLETO Y AUTOCONTENIDO
+         ========================================================= -->
+    <script>
+      // ---------------------------------------------------------
+      // 1. ESTADO GLOBAL Y PERSISTENCIA
+      // ---------------------------------------------------------
+      const ALL_TFS = ['1m', '3m', '5m', '15m', '4h'];
+      const TF_SECONDS = { '1m': 60, '3m': 180, '5m': 300, '15m': 900, '4h': 14400 };
+      const STORAGE_DRAWINGS_KEY = 'djorgeleal_drawings_v1';
+      const STORAGE_NOTIFIED_KEY = 'djorgeleal_notified_obs_v1';
+
+      function loadStoredDrawings() {
+        try {
+          const raw = localStorage.getItem(STORAGE_DRAWINGS_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      function saveStoredDrawings() {
+        try {
+          localStorage.setItem(STORAGE_DRAWINGS_KEY, JSON.stringify(APP_STATE.drawings));
+        } catch (e) {}
+      }
+
+      function loadNotifiedSet() {
+        try {
+          const raw = localStorage.getItem(STORAGE_NOTIFIED_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+
+      function saveNotifiedSet() {
+        try {
+          const arr = Array.from(APP_STATE.notifiedOBIds).slice(-200);
+          localStorage.setItem(STORAGE_NOTIFIED_KEY, JSON.stringify(arr));
+        } catch (e) {}
+      }
+
+      const APP_STATE = {
+        asset: 'BTCUSDT',
+        timeframe: '5m',
+        onlyWithTrend4h: true,
+        fractalsEnabled: true,
+        ghostCandleEnabled: true,
+        fvgEnabled: true,
+        volumeProfileEnabled: true,
+        soundEnabled: true,
+        telegramDispatchEnabled: true,
+        btcFeedStatus: 'CARGANDO...',
+        xauFeedStatus: 'CARGANDO...',
+        candles: {
+          BTCUSDT: { '1m': [], '3m': [], '5m': [], '15m': [], '4h': [] },
+          XAUUSD:  { '1m': [], '3m': [], '5m': [], '15m': [], '4h': [] }
+        },
+        smc: {
+          BTCUSDT: {},
+          XAUUSD: {}
+        },
+        daily: {
+          BTCUSDT: { buyPct: 54, dir: 1 },
+          XAUUSD:  { buyPct: 58, dir: 1 }
+        },
+        view: {
+          visibleBars: 65,
+          offsetFromRight: -16,
+          autoScaleY: true,
+          priceMin: null,
+          priceMax: null,
+          mouseX: null,
+          mouseY: null,
+          isDragging: false,
+          dragMode: 'pan',
+          dragStartX: 0,
+          dragStartY: 0,
+          dragStartOffset: 0,
+          dragStartMinP: 0,
+          dragStartMaxP: 0,
+          pinchDist: null,
+          pinchDistY: null,
+          pinchStartBars: 65,
+          pinchStartSpanP: 0,
+          pinchMidP: 0
+        },
+        drawing: {
+          tool: 'cursor',
+          draft: null,
+          selectedId: null,
+          editHandle: null,
+          lastDragPoint: null,
+          pendingLegendPoint: null
+        },
+        drawings: loadStoredDrawings(),
+        alertsLog: [],
+        notifiedOBIds: loadNotifiedSet()
+      };
+
+      let wsBtc = null;
+      let wsGold = null;
+      let lastGoldTickMs = 0;
+      let lastBtcTickMs = 0;
+
+      // ---------------------------------------------------------
+      // 2. UTILIDADES DE FORMATO
+      // ---------------------------------------------------------
+      function formatPrice(asset, val) {
+        if (val == null || isNaN(val)) return '--';
+        return asset === 'BTCUSDT' ? Number(val).toFixed(2) : Number(val).toFixed(2);
+      }
+
+      function getCandleCountdownText(tf = APP_STATE.timeframe) {
+        const tfSec = TF_SECONDS[tf] || 300;
+        const candles = APP_STATE.candles[APP_STATE.asset]?.[tf];
+        const lastBar = candles && candles.length ? candles[candles.length - 1] : null;
+        const nowSec = Math.floor(Date.now() / 1000);
+        const barStart = lastBar ? lastBar.time : (nowSec - (nowSec % tfSec));
+        let rem = (barStart + tfSec) - nowSec;
+        if (rem < 0) {
+          rem = tfSec - (nowSec % tfSec);
+        }
+        const hrs = Math.floor(rem / 3600);
+        const mins = Math.floor((rem % 3600) / 60);
+        const secs = rem % 60;
+        const mm = String(mins).padStart(2, '0');
+        const ss = String(secs).padStart(2, '0');
+        return hrs > 0 ? `${String(hrs).padStart(2, '0')}:${mm}:${ss}` : `${mm}:${ss}`;
+      }
+
+      function getDrawKey(asset = APP_STATE.asset, tf = APP_STATE.timeframe) {
+        return `${asset}_${tf}`;
+      }
+
+      function getDrawingsList(asset = APP_STATE.asset, tf = APP_STATE.timeframe) {
+        const key = getDrawKey(asset, tf);
+        if (!APP_STATE.drawings[key]) APP_STATE.drawings[key] = [];
+        return APP_STATE.drawings[key];
+      }
+
+      // ---------------------------------------------------------
+      // 3. FEED EN VIVO BINANCE (BTCUSDT SPOT + XAUUSDT FUTUROS)
+      // ---------------------------------------------------------
+      function generateFallbackSeries(basePrice, count, tfSec, volStep) {
+        const now = Math.floor(Date.now() / 1000);
+        const aligned = now - (now % tfSec);
+        const out = [];
+        let p = basePrice;
+        for (let i = count - 1; i >= 0; i--) {
+          const t = aligned - i * tfSec;
+          const delta = (Math.sin(i * 0.35) + (Math.random() - 0.49)) * volStep;
+          const o = p;
+          const c = +(o + delta).toFixed(2);
+          const h = +(Math.max(o, c) + Math.abs(delta) * 0.6 + volStep * 0.2).toFixed(2);
+          const l = +(Math.min(o, c) - Math.abs(delta) * 0.6 - volStep * 0.2).toFixed(2);
+          const v = +(120 + Math.random() * 480).toFixed(2);
+          out.push({ time: t, open: o, high: h, low: l, close: c, volume: v });
+          p = c;
+        }
+        return out;
+      }
+
+      async function fetchKlinesWithFallback(urls) {
+        for (const url of urls) {
+          try {
+            const res = await fetch(url);
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (Array.isArray(data) && data.length > 10) {
+              return data.map(k => ({
+                time: Math.floor(k[0] / 1000),
+                open: parseFloat(k[1]),
+                high: parseFloat(k[2]),
+                low: parseFloat(k[3]),
+                close: parseFloat(k[4]),
+                volume: parseFloat(k[5] || 1)
+              }));
+            }
+          } catch (e) {}
+        }
+        return null;
+      }
+
+      async function loadAllMarketHistories() {
+        const btcPromises = ALL_TFS.map(async tf => {
+          const urls = [
+            `https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=160`,
+            `https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=160`
+          ];
+          const rows = await fetchKlinesWithFallback(urls);
+          if (rows) {
+            APP_STATE.candles.BTCUSDT[tf] = rows;
+            APP_STATE.btcFeedStatus = 'BINANCE BTC LIVE';
+          } else if (!APP_STATE.candles.BTCUSDT[tf].length) {
+            APP_STATE.candles.BTCUSDT[tf] = generateFallbackSeries(84500, 140, TF_SECONDS[tf], tf === '4h' ? 320 : 45);
+            APP_STATE.btcFeedStatus = 'BTC RESPALDO LOCAL';
+          }
+        });
+
+        const xauPromises = ALL_TFS.map(async tf => {
+          const urls = [
+            `https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=${tf}&limit=160`,
+            `https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=160`,
+            `https://data-api.binance.vision/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=160`
+          ];
+          const rows = await fetchKlinesWithFallback(urls);
+          if (rows) {
+            APP_STATE.candles.XAUUSD[tf] = rows;
+            APP_STATE.xauFeedStatus = 'BINANCE XAUUSDT LIVE';
+          } else if (!APP_STATE.candles.XAUUSD[tf].length) {
+            APP_STATE.candles.XAUUSD[tf] = generateFallbackSeries(3714, 140, TF_SECONDS[tf], tf === '4h' ? 14 : 2.5);
+            APP_STATE.xauFeedStatus = 'XAU RESPALDO LOCAL';
+          }
+        });
+
+        await Promise.all([...btcPromises, ...xauPromises]);
+        recomputeAllEngines(false);
+        renderAllUI();
+      }
+
+      function applyLiveTick(asset, tf, kline) {
+        const list = APP_STATE.candles[asset][tf];
+        if (!list || !list.length) return;
+        const barTime = Math.floor(kline.t / 1000);
+        const bar = {
+          time: barTime,
+          open: parseFloat(kline.o),
+          high: parseFloat(kline.h),
+          low: parseFloat(kline.l),
+          close: parseFloat(kline.c),
+          volume: parseFloat(kline.v || 1)
+        };
+        const last = list[list.length - 1];
+        if (last.time === barTime) {
+          list[list.length - 1] = bar;
+        } else if (barTime > last.time) {
+          list.push(bar);
+          if (list.length > 220) list.shift();
+        }
+        recomputeAllEngines(Boolean(kline.x));
+        renderAllUI();
+      }
+
+      function connectBtcWS() {
+        try {
+          if (wsBtc) wsBtc.close();
+          const streams = ALL_TFS.map(tf => `btcusdt@kline_${tf}`).join('/');
+          wsBtc = new WebSocket(`wss://stream.binance.com:9443/stream?streams=${streams}`);
+          wsBtc.onopen = () => {
+            APP_STATE.btcFeedStatus = 'BINANCE BTC LIVE';
+          };
+          wsBtc.onmessage = evt => {
+            try {
+              const msg = JSON.parse(evt.data);
+              if (msg && msg.data && msg.data.k) {
+                lastBtcTickMs = Date.now();
+                applyLiveTick('BTCUSDT', msg.data.k.i, msg.data.k);
+              }
+            } catch (e) {}
+          };
+          wsBtc.onclose = () => {
+            setTimeout(connectBtcWS, 2500);
+          };
+        } catch (e) {}
+      }
+
+      function connectGoldWS() {
+        try {
+          if (wsGold) wsGold.close();
+          const streams = ALL_TFS.map(tf => `xauusdt@kline_${tf}`).join('/');
+          wsGold = new WebSocket(`wss://fstream.binance.com/stream?streams=${streams}`);
+          wsGold.onopen = () => {
+            APP_STATE.xauFeedStatus = 'BINANCE XAUUSDT LIVE';
+          };
+          wsGold.onmessage = evt => {
+            try {
+              const msg = JSON.parse(evt.data);
+              if (msg && msg.data && msg.data.k) {
+                lastGoldTickMs = Date.now();
+                applyLiveTick('XAUUSD', msg.data.k.i, msg.data.k);
+              }
+            } catch (e) {}
+          };
+          wsGold.onclose = () => {
+            setTimeout(connectGoldWS, 2200);
+          };
+        } catch (e) {}
+      }
+
+      function startLiveRestFallbackPoller() {
+        setInterval(async () => {
+          const now = Date.now();
+          if (now - lastGoldTickMs > 2200) {
+            const tf = APP_STATE.timeframe;
+            const rows = await fetchKlinesWithFallback([
+              `https://fapi.binance.com/fapi/v1/klines?symbol=XAUUSDT&interval=${tf}&limit=3`,
+              `https://api.binance.com/api/v3/klines?symbol=PAXGUSDT&interval=${tf}&limit=3`
+            ]);
+            if (rows && rows.length) {
+              lastGoldTickMs = Date.now();
+              APP_STATE.xauFeedStatus = 'BINANCE XAUUSDT LIVE';
+              const list = APP_STATE.candles.XAUUSD[tf];
+              rows.forEach(b => {
+                if (!list.length) return;
+                const last = list[list.length - 1];
+                if (last.time === b.time) list[list.length - 1] = b;
+                else if (b.time > last.time) list.push(b);
+              });
+              recomputeAllEngines(false);
+              renderAllUI();
+            }
+          }
+          if (now - lastBtcTickMs > 3000) {
+            const tf = APP_STATE.timeframe;
+            const rows = await fetchKlinesWithFallback([
+              `https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=${tf}&limit=3`
+            ]);
+            if (rows && rows.length) {
+              lastBtcTickMs = Date.now();
+              const list = APP_STATE.candles.BTCUSDT[tf];
+              rows.forEach(b => {
+                if (!list.length) return;
+                const last = list[list.length - 1];
+                if (last.time === b.time) list[list.length - 1] = b;
+                else if (b.time > last.time) list.push(b);
+              });
+              recomputeAllEngines(false);
+              renderAllUI();
+            }
+          }
+        }, 2000);
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          connectBtcWS();
+          connectGoldWS();
+          loadAllMarketHistories();
+        }
+      });
+
+      // ---------------------------------------------------------
+      // 4. MOTOR ESTRUCTURAL SMC (BOS/CHoCH, OB PRO, FVG, FRACTALES)
+      // ---------------------------------------------------------
+      function calcATR(candles, period = 14) {
+        if (!candles || candles.length < 2) return 1;
+        const start = Math.max(1, candles.length - period);
+        let sum = 0;
+        let cnt = 0;
+        for (let i = start; i < candles.length; i++) {
+          const cur = candles[i];
+          const prev = candles[i - 1];
+          const tr = Math.max(
+            cur.high - cur.low,
+            Math.abs(cur.high - prev.close),
+            Math.abs(cur.low - prev.close)
+          );
+          sum += tr;
+          cnt++;
+        }
+        return cnt > 0 ? sum / cnt : 1;
+      }
+
+      function analyzeTimeframeSMC(candles, dir4hExternal = 0) {
+        if (!candles || candles.length < 15) {
+          return {
+            dir: 0,
+            vel: 3,
+            buyPct: 50,
+            structureEvents: [],
+            activeOB: null,
+            fvgList: [],
+            williamsLastHi: null,
+            williamsLastLo: null
+          };
+        }
+
+        const atr = calcATR(candles, 14);
+        const swingLen = 4;
+        const frcSideLen = 3;
+        const structureEvents = [];
+        let lastSwingHigh = null;
+        let lastSwingLow = null;
+        let structDir = 0;
+        let activeOB = null;
+        const fvgList = [];
+        let williamsLastHi = null;
+        let williamsLastLo = null;
+
+        for (let i = 0; i < candles.length; i++) {
+          const cur = candles[i];
+
+          // Fractales de Williams (3 velas por lado)
+          if (williamsLastHi && cur.close > williamsLastHi.price) williamsLastHi = null;
+          if (williamsLastLo && cur.close < williamsLastLo.price) williamsLastLo = null;
+
+          const frcIdx = i - frcSideLen;
+          if (frcIdx >= frcSideLen && frcIdx + frcSideLen <= i) {
+            const candFrc = candles[frcIdx];
+            let isFrcHigh = true;
+            let isFrcLow = true;
+            for (let k = frcIdx - frcSideLen; k <= frcIdx + frcSideLen; k++) {
+              if (k === frcIdx) continue;
+              if (candles[k].high >= candFrc.high) isFrcHigh = false;
+              if (candles[k].low <= candFrc.low) isFrcLow = false;
+            }
+            if (isFrcHigh) williamsLastHi = { idx: frcIdx, price: candFrc.high };
+            if (isFrcLow) williamsLastLo = { idx: frcIdx, price: candFrc.low };
+          }
+
+          // FVG & IFVG
+          if (i >= 2) {
+            const c1 = candles[i - 1];
+            const c2 = candles[i - 2];
+            const fvgMinSize = atr * 0.20;
+
+            const bullFvgRaw = cur.low > c2.high && c1.close > c1.open;
+            const bearFvgRaw = cur.high < c2.low && c1.close < c1.open;
+
+            if (bullFvgRaw && (cur.low - c2.high) >= fvgMinSize) {
+              const is50 = !(cur.close > c1.high && (cur.close - c1.high) > (atr * 0.35));
+              fvgList.push({
+                startIdx: i - 2,
+                endIdx: candles.length - 1,
+                top: cur.low,
+                bot: c2.high,
+                dir: 1,
+                inv: false,
+                closed: false,
+                is50
+              });
+              if (fvgList.length > 4) fvgList.shift();
+            } else if (bearFvgRaw && (c2.low - cur.high) >= fvgMinSize) {
+              const is50 = !(cur.close < c1.low && (c1.low - cur.close) > (atr * 0.35));
+              fvgList.push({
+                startIdx: i - 2,
+                endIdx: candles.length - 1,
+                top: c2.low,
+                bot: cur.high,
+                dir: -1,
+                inv: false,
+                closed: false,
+                is50
+              });
+              if (fvgList.length > 4) fvgList.shift();
+            }
+
+            for (let f = 0; f < fvgList.length; f++) {
+              const z = fvgList[f];
+              if (z.closed || i <= z.startIdx + 2) continue;
+              if (!z.inv) {
+                if (z.dir === 1 && cur.close < z.bot) {
+                  z.inv = true;
+                  z.dir = -1;
+                } else if (z.dir === -1 && cur.close > z.top) {
+                  z.inv = true;
+                  z.dir = 1;
+                }
+              } else if ((z.dir === -1 && cur.close > z.top) || (z.dir === 1 && cur.close < z.bot)) {
+                z.closed = true;
+                z.endIdx = i;
+              }
+              if (!z.closed && ((z.dir === 1 && cur.low <= z.bot) || (z.dir === -1 && cur.high >= z.top))) {
+                z.closed = true;
+                z.endIdx = i;
+              }
+            }
+          }
+
+          if (i < swingLen) continue;
+
+          const pivIdx = i - swingLen;
+          if (pivIdx >= swingLen && pivIdx + swingLen < candles.length) {
+            let isHigh = true;
+            let isLow = true;
+            const piv = candles[pivIdx];
+            for (let k = pivIdx - swingLen; k <= pivIdx + swingLen; k++) {
+              if (k === pivIdx) continue;
+              if (candles[k].high >= piv.high) isHigh = false;
+              if (candles[k].low <= piv.low) isLow = false;
+            }
+            if (isHigh) lastSwingHigh = { price: piv.high, idx: pivIdx, broken: false };
+            if (isLow) lastSwingLow = { price: piv.low, idx: pivIdx, broken: false };
+          }
+
+          // Ruptura alcista (BOS ▲ o CHoCH ▲)
+          if (lastSwingHigh && !lastSwingHigh.broken && cur.close > lastSwingHigh.price) {
+            lastSwingHigh.broken = true;
+            const evType = structDir === -1 ? 'CHoCH' : 'BOS';
+            structDir = 1;
+            structureEvents.push({
+              type: evType,
+              dir: 1,
+              price: lastSwingHigh.price,
+              fromIdx: lastSwingHigh.idx,
+              idx: i
+            });
+
+            let obIdx = i - 1;
+            for (let j = i - 1; j >= Math.max(0, i - 6); j--) {
+              if (candles[j].close < candles[j].open) {
+                obIdx = j;
+                break;
+              }
+            }
+            const obBar = candles[obIdx];
+            const prevWindow = candles.slice(Math.max(0, obIdx - 6), obIdx);
+            const minPrev = prevWindow.length ? Math.min(...prevWindow.map(c => c.low)) : obBar.low;
+            const swept = obBar.low <= minPrev;
+            const liqBehind = !swept && (obBar.low - minPrev) < atr * 0.45;
+            const impulseSize = Math.abs(cur.close - obBar.low);
+            const isComp = impulseSize < atr * 2.2;
+            const reg = isComp ? 'COMP' : 'EXP';
+
+            let prob = 52;
+            if (swept) prob += 14;
+            if (isComp) prob += 8;
+            if (evType === 'CHoCH') prob += 6;
+            if (dir4hExternal === 1) prob += 7;
+            if (liqBehind) prob -= 8;
+            prob = Math.max(35, Math.min(88, prob));
+
+            activeOB = {
+              dir: 1,
+              top: Math.max(obBar.open, obBar.close),
+              bot: obBar.low,
+              createdIdx: obIdx,
+              createdTime: obBar.time,
+              prob,
+              reg,
+              swept,
+              liqBehind,
+              broken: false
+            };
+          }
+
+          // Ruptura bajista (BOS ▼ o CHoCH ▼)
+          if (lastSwingLow && !lastSwingLow.broken && cur.close < lastSwingLow.price) {
+            lastSwingLow.broken = true;
+            const evType = structDir === 1 ? 'CHoCH' : 'BOS';
+            structDir = -1;
+            structureEvents.push({
+              type: evType,
+              dir: -1,
+              price: lastSwingLow.price,
+              fromIdx: lastSwingLow.idx,
+              idx: i
+            });
+
+            let obIdx = i - 1;
+            for (let j = i - 1; j >= Math.max(0, i - 6); j--) {
+              if (candles[j].close > candles[j].open) {
+                obIdx = j;
+                break;
+              }
+            }
+            const obBar = candles[obIdx];
+            const prevWindow = candles.slice(Math.max(0, obIdx - 6), obIdx);
+            const maxPrev = prevWindow.length ? Math.max(...prevWindow.map(c => c.high)) : obBar.high;
+            const swept = obBar.high >= maxPrev;
+            const liqBehind = !swept && (maxPrev - obBar.high) < atr * 0.45;
+            const impulseSize = Math.abs(obBar.high - cur.close);
+            const isComp = impulseSize < atr * 2.2;
+            const reg = isComp ? 'COMP' : 'EXP';
+
+            let prob = 52;
+            if (swept) prob += 14;
+            if (isComp) prob += 8;
+            if (evType === 'CHoCH') prob += 6;
+            if (dir4hExternal === -1) prob += 7;
+            if (liqBehind) prob -= 8;
+            prob = Math.max(35, Math.min(88, prob));
+
+            activeOB = {
+              dir: -1,
+              top: obBar.high,
+              bot: Math.min(obBar.open, obBar.close),
+              createdIdx: obIdx,
+              createdTime: obBar.time,
+              prob,
+              reg,
+              swept,
+              liqBehind,
+              broken: false
+            };
+          }
+
+          if (activeOB && !activeOB.broken && i > activeOB.createdIdx + 1) {
+            if (activeOB.dir === 1 && cur.close < activeOB.bot - atr * 0.15) activeOB.broken = true;
+            else if (activeOB.dir === -1 && cur.close > activeOB.top + atr * 0.15) activeOB.broken = true;
+          }
+        }
+
+        const recent = candles.slice(-8);
+        const hiR = Math.max(...recent.map(c => c.high));
+        const loR = Math.min(...recent.map(c => c.low));
+        const lastClose = recent[recent.length - 1].close;
+        const buyPct = Math.round(((lastClose - loR) / Math.max(hiR - loR, 0.0001)) * 100);
+        const avgBody = recent.reduce((acc, c) => acc + Math.abs(c.close - c.open), 0) / recent.length;
+        const vel = Math.max(1, Math.min(5, Math.round((avgBody / Math.max(atr, 0.0001)) * 4)));
+
+        return {
+          dir: structDir,
+          vel,
+          buyPct,
+          structureEvents: structureEvents.slice(-14),
+          activeOB,
+          fvgList,
+          williamsLastHi,
+          williamsLastLo
+        };
+      }
+
+      function recomputeAllEngines(triggerAlerts = false) {
+        ['BTCUSDT', 'XAUUSD'].forEach(asset => {
+          const st4h = analyzeTimeframeSMC(APP_STATE.candles[asset]['4h'], 0);
+          APP_STATE.smc[asset]['4h'] = st4h;
+
+          const c4h = APP_STATE.candles[asset]['4h'];
+          if (c4h && c4h.length >= 6) {
+            const dSlice = c4h.slice(-6);
+            const dHi = Math.max(...dSlice.map(c => c.high));
+            const dLo = Math.min(...dSlice.map(c => c.low));
+            const dCl = dSlice[dSlice.length - 1].close;
+            const dPct = Math.round(((dCl - dLo) / Math.max(dHi - dLo, 0.0001)) * 100);
+            APP_STATE.daily[asset] = { buyPct: dPct, dir: dPct >= 52 ? 1 : -1 };
+          }
+
+          ALL_TFS.forEach(tf => {
+            if (tf === '4h') return;
+            const st = analyzeTimeframeSMC(APP_STATE.candles[asset][tf], st4h.dir);
+            APP_STATE.smc[asset][tf] = st;
+
+            if (triggerAlerts && st.activeOB && !st.activeOB.broken && st.activeOB.prob >= 65) {
+              const obId = `${asset}_${tf}_${st.activeOB.dir}_${st.activeOB.createdTime}`;
+              if (!APP_STATE.notifiedOBIds.has(obId)) {
+                APP_STATE.notifiedOBIds.add(obId);
+                saveNotifiedSet();
+                triggerNewOBNotification(asset, tf, st.activeOB, st4h.dir);
+              }
+            }
+          });
+        });
+      }
+
+      // ---------------------------------------------------------
+      // 5. SIMULACIÓN Y LIMPIEZA
+      // ---------------------------------------------------------
+      function simulateNewOBEvent() {
+        const asset = APP_STATE.asset;
+        const tf = APP_STATE.timeframe === '1m' || APP_STATE.timeframe === '3m' ? '5m' : APP_STATE.timeframe;
+        if (APP_STATE.timeframe !== tf) setTimeframe(tf);
+
+        const list = APP_STATE.candles[asset][tf];
+        if (!list || list.length < 20) return;
+
+        const atr = calcATR(list, 14);
+        const dir4h = APP_STATE.smc[asset]['4h']?.dir || 1;
+        const isUp = dir4h >= 0;
+        const last = list[list.length - 1];
+        const step = TF_SECONDS[tf];
+
+        const obOpen = last.close;
+        const obClose = isUp ? +(obOpen - atr * 0.45).toFixed(2) : +(obOpen + atr * 0.45).toFixed(2);
+        const obHigh = +(Math.max(obOpen, obClose) + (isUp ? atr * 0.1 : atr * 0.4)).toFixed(2);
+        const obLow = +(Math.min(obOpen, obClose) - (isUp ? atr * 0.4 : atr * 0.1)).toFixed(2);
+
+        const brkOpen = obClose;
+        const brkClose = isUp ? +(brkOpen + atr * 1.65).toFixed(2) : +(brkOpen - atr * 1.65).toFixed(2);
+        const brkHigh = +(Math.max(brkOpen, brkClose) + atr * 0.2).toFixed(2);
+        const brkLow = +(Math.min(brkOpen, brkClose) - atr * 0.2).toFixed(2);
+
+        list.push({
+          time: last.time + step,
+          open: obOpen,
+          high: obHigh,
+          low: obLow,
+          close: obClose,
+          volume: 950,
+          isSimulated: true
+        });
+        list.push({
+          time: last.time + step * 2,
+          open: brkOpen,
+          high: brkHigh,
+          low: brkLow,
+          close: brkClose,
+          volume: 1420,
+          isSimulated: true
+        });
+
+        recomputeAllEngines(false);
+        const st = APP_STATE.smc[asset][tf];
+        if (st) {
+          st.activeOB = {
+            dir: isUp ? 1 : -1,
+            top: isUp ? Math.max(obOpen, obClose) : obHigh,
+            bot: isUp ? obLow : Math.min(obOpen, obClose),
+            createdIdx: list.length - 2,
+            createdTime: last.time + step,
+            prob: 78,
+            reg: 'COMP',
+            swept: true,
+            liqBehind: false,
+            broken: false,
+            isSimulated: true
+          };
+          triggerNewOBNotification(asset, tf, st.activeOB, dir4h);
+        }
+        renderAllUI();
+        showToast('Simulación OB Pro creada', `${asset} (${tf}) · Usa "Quitar Simulación" para limpiar.`, 'info');
+      }
+
+      async function clearSimulation() {
+        ['BTCUSDT', 'XAUUSD'].forEach(asset => {
+          ALL_TFS.forEach(tf => {
+            APP_STATE.candles[asset][tf] = APP_STATE.candles[asset][tf].filter(c => !c.isSimulated);
+          });
+        });
+        await loadAllMarketHistories();
+        showToast('Simulación eliminada', 'Gráfico restaurado con datos reales limpios.', 'success');
+      }
+
+      // ---------------------------------------------------------
+      // 6. HERRAMIENTAS DE DIBUJO INTERACTIVAS (CREAR, EDITAR Y PERSISTIR)
+      // ---------------------------------------------------------
+      let chartGeom = null;
+
+      function setDrawingTool(tool) {
+        APP_STATE.drawing.tool = tool;
+        APP_STATE.drawing.draft = null;
+        if (tool !== 'cursor') APP_STATE.drawing.selectedId = null;
+
+        document.querySelectorAll('.draw-tool-btn').forEach(btn => {
+          const active = btn.dataset.tool === tool;
+          btn.className = active
+            ? 'draw-tool-btn px-2 py-1 rounded-lg bg-teal-600 text-white font-semibold flex items-center gap-1 shrink-0'
+            : 'draw-tool-btn px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium flex items-center gap-1 shrink-0';
+        });
+        updateDrawingActionButtons();
+        renderChartCanvas();
+      }
+
+      function updateDrawingActionButtons() {
+        const btnPath = document.getElementById('btn-finish-path');
+        const btnDel = document.getElementById('btn-delete-selected');
+        if (btnPath) {
+          const isPathDraft = APP_STATE.drawing.tool === 'path' && APP_STATE.drawing.draft && APP_STATE.drawing.draft.points.length >= 2;
+          btnPath.classList.toggle('hidden', !isPathDraft);
+        }
+        if (btnDel) {
+          btnDel.classList.toggle('hidden', !APP_STATE.drawing.selectedId);
+        }
+      }
+
+      function finishActivePath() {
+        const d = APP_STATE.drawing.draft;
+        if (d && d.type === 'path' && d.points.length >= 2) {
+          getDrawingsList().push(d);
+          saveStoredDrawings();
+        }
+        APP_STATE.drawing.draft = null;
+        setDrawingTool('cursor');
+      }
+
+      function deleteSelectedDrawing() {
+        const selId = APP_STATE.drawing.selectedId;
+        if (!selId) return;
+        const key = getDrawKey();
+        APP_STATE.drawings[key] = getDrawingsList().filter(d => d.id !== selId);
+        APP_STATE.drawing.selectedId = null;
+        saveStoredDrawings();
+        updateDrawingActionButtons();
+        renderChartCanvas();
+      }
+
+      function clearCurrentDrawings() {
+        const key = getDrawKey();
+        APP_STATE.drawings[key] = [];
+        APP_STATE.drawing.selectedId = null;
+        APP_STATE.drawing.draft = null;
+        saveStoredDrawings();
+        updateDrawingActionButtons();
+        renderChartCanvas();
+        showToast('Dibujos borrados', `Se limpiaron los trazos de ${APP_STATE.asset} (${APP_STATE.timeframe}).`, 'info');
+      }
+
+      function confirmLegendPlacement() {
+        const field = document.getElementById('legend-text-field');
+        const text = (field.value || '').trim();
+        const pt = APP_STATE.drawing.pendingLegendPoint;
+        if (text && pt) {
+          getDrawingsList().push({
+            id: 'drw_' + Date.now(),
+            type: 'text',
+            p1: pt,
+            text
+          });
+          saveStoredDrawings();
+        }
+        field.value = '';
+        APP_STATE.drawing.pendingLegendPoint = null;
+        document.getElementById('legend-input-bar').classList.add('hidden');
+        setDrawingTool('cursor');
+      }
+
+      function cancelLegendPlacement() {
+        document.getElementById('legend-text-field').value = '';
+        APP_STATE.drawing.pendingLegendPoint = null;
+        document.getElementById('legend-input-bar').classList.add('hidden');
+        setDrawingTool('cursor');
+      }
+
+      function screenToDataPoint(px, py) {
+        if (!chartGeom) return null;
+        const { padLeft, plotW, padTop, plotH, startIdx, sliceLen, minP, maxP, candles } = chartGeom;
+        const clampedX = Math.max(padLeft, Math.min(padLeft + plotW, px));
+        const clampedY = Math.max(padTop, Math.min(padTop + plotH, py));
+        const relIdx = Math.round(((clampedX - padLeft) / plotW) * Math.max(1, sliceLen - 1));
+        const idx = Math.max(0, Math.min(candles.length - 1, startIdx + relIdx));
+        const price = maxP - ((clampedY - padTop) / plotH) * (maxP - minP);
+        return { idx, price };
+      }
+
+      function dataToScreenPoint(pt) {
+        if (!chartGeom || !pt) return { x: 0, y: 0 };
+        const { padLeft, plotW, padTop, plotH, startIdx, sliceLen, minP, maxP } = chartGeom;
+        const x = padLeft + ((pt.idx - startIdx) / Math.max(1, sliceLen - 1)) * plotW;
+        const y = padTop + ((maxP - pt.price) / Math.max(maxP - minP, 0.00001)) * plotH;
+        return { x, y };
+      }
+
+      function distToSegment(px, py, x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+      }
+
+      function hitTestDrawing(px, py) {
+        const list = getDrawingsList();
+        const tol = 14;
+        for (let i = list.length - 1; i >= 0; i--) {
+          const d = list[i];
+          if (d.type === 'hline') {
+            const s1 = dataToScreenPoint(d.p1);
+            if (Math.abs(py - s1.y) <= tol) return { id: d.id, handle: 'body' };
+          } else if (d.type === 'hray') {
+            const s1 = dataToScreenPoint(d.p1);
+            if (Math.hypot(px - s1.x, py - s1.y) <= tol) return { id: d.id, handle: 'p1' };
+            if (px >= s1.x && Math.abs(py - s1.y) <= tol) return { id: d.id, handle: 'body' };
+          } else if (d.type === 'trendline') {
+            const s1 = dataToScreenPoint(d.p1);
+            const s2 = dataToScreenPoint(d.p2);
+            if (Math.hypot(px - s1.x, py - s1.y) <= tol) return { id: d.id, handle: 'p1' };
+            if (Math.hypot(px - s2.x, py - s2.y) <= tol) return { id: d.id, handle: 'p2' };
+            if (distToSegment(px, py, s1.x, s1.y, s2.x, s2.y) <= tol) return { id: d.id, handle: 'body' };
+          } else if (d.type === 'fib' && d.p2) {
+            const s1 = dataToScreenPoint(d.p1);
+            const s2 = dataToScreenPoint(d.p2);
+            if (Math.hypot(px - s1.x, py - s1.y) <= tol) return { id: d.id, handle: 'p1' };
+            if (Math.hypot(px - s2.x, py - s2.y) <= tol) return { id: d.id, handle: 'p2' };
+            const minX = Math.min(s1.x, s2.x);
+            const maxX = Math.max(s1.x, s2.x);
+            const fibLevels = [1, 0.618, 0, -0.382, -0.618, -1];
+            for (const lvl of fibLevels) {
+              const pLvl = d.p2.price + (d.p1.price - d.p2.price) * lvl;
+              const yLvl = dataToScreenPoint({ idx: d.p1.idx, price: pLvl }).y;
+              if (px >= minX - 8 && px <= maxX + 8 && Math.abs(py - yLvl) <= tol) {
+                return { id: d.id, handle: 'body' };
+              }
+            }
+          } else if (d.type === 'rect') {
+            const s1 = dataToScreenPoint(d.p1);
+            const s2 = dataToScreenPoint(d.p2);
+            const corners = [
+              { name: 'c_11', x: s1.x, y: s1.y },
+              { name: 'c_22', x: s2.x, y: s2.y },
+              { name: 'c_12', x: s1.x, y: s2.y },
+              { name: 'c_21', x: s2.x, y: s1.y }
+            ];
+            for (const c of corners) {
+              if (Math.hypot(px - c.x, py - c.y) <= tol) return { id: d.id, handle: c.name };
+            }
+            const minX = Math.min(s1.x, s2.x);
+            const maxX = Math.max(s1.x, s2.x);
+            const minY = Math.min(s1.y, s2.y);
+            const maxY = Math.max(s1.y, s2.y);
+            if (px >= minX - 6 && px <= maxX + 6 && py >= minY - 6 && py <= maxY + 6) {
+              return { id: d.id, handle: 'body' };
+            }
+          } else if (d.type === 'path') {
+            for (let k = 0; k < d.points.length; k++) {
+              const sk = dataToScreenPoint(d.points[k]);
+              if (Math.hypot(px - sk.x, py - sk.y) <= tol) return { id: d.id, handle: `pt_${k}` };
+            }
+            for (let k = 0; k < d.points.length - 1; k++) {
+              const sa = dataToScreenPoint(d.points[k]);
+              const sb = dataToScreenPoint(d.points[k + 1]);
+              if (distToSegment(px, py, sa.x, sa.y, sb.x, sb.y) <= tol) return { id: d.id, handle: 'body' };
+            }
+          } else if (d.type === 'text' || d.type === 'pricelabel') {
+            const s1 = dataToScreenPoint(d.p1);
+            if (Math.abs(px - s1.x) <= 65 && Math.abs(py - s1.y) <= 18) return { id: d.id, handle: 'p1' };
+          }
+        }
+        return null;
+      }
+
+      // ---------------------------------------------------------
+      // 7. RENDERIZADO DEL CANVAS PRINCIPAL
+      // ---------------------------------------------------------
+      function drawPillTag(ctx, x, y, text, bgColor, textColor) {
+        ctx.save();
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        const padX = 6;
+        const w = ctx.measureText(text).width + padX * 2;
+        const h = 15;
+        ctx.fillStyle = bgColor;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 4);
+        ctx.fill();
+        ctx.fillStyle = textColor;
+        ctx.fillText(text, x + padX, y + 11);
+        ctx.restore();
+      }
+
+      function drawLateralVolumeProfile(ctx, candles, startIdx, endIdx, plotW, padTop, plotH, minP, maxP, priceToY) {
+        const lookback = Math.min(100, candles.length);
+        const rows = 30;
+        const slice = candles.slice(-lookback);
+        if (!slice.length) return;
+
+        let hiVp = -Infinity;
+        let loVp = Infinity;
+        slice.forEach(c => {
+          if (c.high > hiVp) hiVp = c.high;
+          if (c.low < loVp) loVp = c.low;
+        });
+        const span = Math.max(hiVp - loVp, 0.0001);
+        const step = span / rows;
+
+        const bullV = new Array(rows).fill(0);
+        const bearV = new Array(rows).fill(0);
+
+        slice.forEach(c => {
+          const vk = c.volume || 1;
+          const bSp = Math.max(c.high - c.low, 0.0001);
+          const rStart = Math.max(0, Math.min(rows - 1, Math.floor((c.low - loVp) / step)));
+          const rEnd = Math.max(0, Math.min(rows - 1, Math.floor((c.high - loVp) / step)));
+          const isUp = c.close >= c.open;
+          for (let r = rStart; r <= rEnd; r++) {
+            const rowLo = loVp + r * step;
+            const rowHi = rowLo + step;
+            const ov = Math.max(0, Math.min(c.high, rowHi) - Math.max(c.low, rowLo));
+            const share = rStart === rEnd ? 1 : ov / bSp;
+            if (isUp) bullV[r] += vk * share;
+            else bearV[r] += vk * share;
+          }
+        });
+
+        let maxTot = 0.0001;
+        let sumTot = 0;
+        let pocIdx = 0;
+        for (let r = 0; r < rows; r++) {
+          const tot = bullV[r] + bearV[r];
+          sumTot += tot;
+          if (tot > maxTot) {
+            maxTot = tot;
+            pocIdx = r;
+          }
+        }
+
+        const vaTarget = sumTot * 0.70;
+        let vaAcc = bullV[pocIdx] + bearV[pocIdx];
+        let vaLo = pocIdx;
+        let vaHi = pocIdx;
+        while (vaAcc < vaTarget && (vaLo > 0 || vaHi < rows - 1)) {
+          const upCand = vaHi < rows - 1 ? bullV[vaHi + 1] + bearV[vaHi + 1] : -1;
+          const dnCand = vaLo > 0 ? bullV[vaLo - 1] + bearV[vaLo - 1] : -1;
+          if (upCand >= dnCand && vaHi < rows - 1) {
+            vaHi++;
+            vaAcc += upCand;
+          } else if (vaLo > 0) {
+            vaLo--;
+            vaAcc += dnCand;
+          } else if (vaHi < rows - 1) {
+            vaHi++;
+            vaAcc += upCand;
+          } else {
+            break;
+          }
+        }
+
+        const maxBarPx = Math.min(92, plotW * 0.16);
+        const rightEdgeX = plotW - 4;
+        const leftEdgeX = rightEdgeX - maxBarPx;
+
+        ctx.save();
+        for (let r = 0; r < rows; r++) {
+          const bv = bullV[r];
+          const sv = bearV[r];
+          const tv = bv + sv;
+          if (tv <= 0) continue;
+
+          const rowLo = loVp + r * step;
+          const rowHi = rowLo + step;
+          const yTop = priceToY(rowHi) + 1;
+          const yBot = priceToY(rowLo) - 1;
+          const barH = Math.max(2, yBot - yTop);
+
+          const wTotal = Math.max(2, (tv / maxTot) * maxBarPx);
+          const wBull = (bv / tv) * wTotal;
+          const wBear = wTotal - wBull;
+          const xStart = rightEdgeX - wTotal;
+
+          ctx.fillStyle = 'rgba(0, 230, 118, 0.32)';
+          ctx.fillRect(xStart, yTop, wBull, barH);
+
+          ctx.fillStyle = 'rgba(255, 82, 82, 0.32)';
+          ctx.fillRect(xStart + wBull, yTop, wBear, barH);
+
+          if (barH >= 9 && tv / maxTot >= 0.32) {
+            const bullPct = Math.round((bv / tv) * 100);
+            ctx.font = 'bold 8px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#e2e8f0';
+            ctx.fillText(`${bullPct}%`, xStart + 2, yTop + barH - 2);
+          }
+        }
+
+        const pocPrice = loVp + (pocIdx + 0.5) * step;
+        const vahPrice = loVp + (vaHi + 1) * step;
+        const valPrice = loVp + vaLo * step;
+
+        const yPoc = priceToY(pocPrice);
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(leftEdgeX, yPoc);
+        ctx.lineTo(rightEdgeX, yPoc);
+        ctx.stroke();
+        drawPillTag(ctx, leftEdgeX - 66, yPoc - 8, `POC ${formatPrice(APP_STATE.asset, pocPrice)}`, '#ffd54f', '#090d14');
+
+        [vahPrice, valPrice].forEach(lvl => {
+          const yv = priceToY(lvl);
+          ctx.strokeStyle = 'rgba(100, 181, 246, 0.55)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(leftEdgeX, yv);
+          ctx.lineTo(rightEdgeX, yv);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+
+        ctx.restore();
+      }
+
+      function renderChartCanvas() {
+        const canvas = document.getElementById('trading-canvas');
+        const wrapper = document.getElementById('chart-wrapper');
+        if (!canvas || !wrapper) return;
+
+        const rect = wrapper.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(240, Math.floor(rect.height * dpr));
+
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const W = rect.width;
+        const H = rect.height;
+        const padLeft = 8;
+        const padRight = 68;
+        const padTop = 18;
+        const padBottom = 24;
+        const plotW = Math.max(120, W - padLeft - padRight);
+        const plotH = Math.max(120, H - padTop - padBottom);
+
+        ctx.fillStyle = '#090d14';
+        ctx.fillRect(0, 0, W, H);
+
+        const asset = APP_STATE.asset;
+        const tf = APP_STATE.timeframe;
+        const isMicroClean = tf === '1m' || tf === '3m';
+        const candles = APP_STATE.candles[asset][tf] || [];
+        const st = APP_STATE.smc[asset][tf];
+        const dir4h = APP_STATE.smc[asset]['4h']?.dir || 0;
+
+        if (!candles.length) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '12px Inter, sans-serif';
+          ctx.fillText('Cargando datos de mercado en vivo...', 24, H / 2);
+          return;
+        }
+
+        const total = candles.length;
+        const vis = Math.min(total + 30, Math.max(12, Math.round(APP_STATE.view.visibleBars)));
+        const minOffset = -Math.max(25, Math.round(vis * 0.75));
+        const maxOffset = Math.max(0, total - 5);
+        APP_STATE.view.offsetFromRight = Math.max(minOffset, Math.min(maxOffset, APP_STATE.view.offsetFromRight));
+
+        const endIdxFloat = total - APP_STATE.view.offsetFromRight;
+        const startIdxFloat = endIdxFloat - vis;
+        const startIdx = Math.max(0, Math.floor(startIdxFloat));
+        const endIdx = Math.min(total, Math.ceil(endIdxFloat));
+        const slice = candles.slice(startIdx, endIdx);
+        const sliceLen = vis;
+
+        let autoMinP = Infinity;
+        let autoMaxP = -Infinity;
+        const refSlice = slice.length ? slice : candles.slice(-20);
+        refSlice.forEach(c => {
+          if (c.low < autoMinP) autoMinP = c.low;
+          if (c.high > autoMaxP) autoMaxP = c.high;
+        });
+        const padPrice = (autoMaxP - autoMinP) * 0.14 || 1;
+        autoMinP -= padPrice;
+        autoMaxP += padPrice;
+
+        if (APP_STATE.view.autoScaleY || APP_STATE.view.priceMin == null || APP_STATE.view.priceMax == null) {
+          APP_STATE.view.priceMin = autoMinP;
+          APP_STATE.view.priceMax = autoMaxP;
+        }
+        const minP = APP_STATE.view.priceMin;
+        const maxP = APP_STATE.view.priceMax;
+
+        const priceToY = p => padTop + ((maxP - p) / Math.max(maxP - minP, 0.00001)) * plotH;
+        const idxToX = idx => padLeft + ((idx - startIdxFloat) / Math.max(1, sliceLen - 1)) * plotW;
+
+        chartGeom = { padLeft, plotW, padTop, plotH, startIdx: startIdxFloat, sliceLen, minP, maxP, candles, W, H };
+
+        // 1. Cuadrícula y eje de precios derecho
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.font = '10px "JetBrains Mono", monospace';
+        const gridSteps = 6;
+        for (let g = 0; g <= gridSteps; g++) {
+          const p = minP + ((maxP - minP) * g) / gridSteps;
+          const y = priceToY(p);
+          ctx.beginPath();
+          ctx.moveTo(padLeft, y);
+          ctx.lineTo(padLeft + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#64748b';
+          ctx.fillText(formatPrice(asset, p), padLeft + plotW + 6, y + 3);
+        }
+
+        if (!APP_STATE.view.autoScaleY) {
+          drawPillTag(ctx, padLeft + plotW + 4, padTop + plotH - 16, 'AUTO ↺', '#1e293b', '#38bdf8');
+        }
+
+        // 2. Perfil de Volumen Lateral
+        if (!isMicroClean && APP_STATE.volumeProfileEnabled) {
+          drawLateralVolumeProfile(ctx, candles, startIdx, endIdx, plotW, padTop, plotH, minP, maxP, priceToY);
+        }
+
+        // 3. Zonas FVG & IFVG
+        if (!isMicroClean && APP_STATE.fvgEnabled && st && st.fvgList) {
+          st.fvgList.forEach(z => {
+            const x1 = Math.max(padLeft, idxToX(z.startIdx));
+            const x2 = Math.min(padLeft + plotW, idxToX(z.closed ? z.endIdx : candles.length + 3));
+            if (x2 <= x1) return;
+            const yTop = priceToY(z.top);
+            const yBot = priceToY(z.bot);
+            const boxH = Math.max(2, yBot - yTop);
+
+            ctx.save();
+            if (z.inv) {
+              ctx.fillStyle = 'rgba(255, 171, 64, 0.16)';
+              ctx.strokeStyle = 'rgba(255, 171, 64, 0.75)';
+            } else if (z.dir === 1) {
+              ctx.fillStyle = 'rgba(0, 230, 118, 0.14)';
+              ctx.strokeStyle = 'rgba(0, 230, 118, 0.55)';
+            } else {
+              ctx.fillStyle = 'rgba(255, 82, 82, 0.14)';
+              ctx.strokeStyle = 'rgba(255, 82, 82, 0.55)';
+            }
+            ctx.lineWidth = 1;
+            ctx.fillRect(x1, yTop, x2 - x1, boxH);
+            ctx.strokeRect(x1, yTop, x2 - x1, boxH);
+
+            if (!z.inv && z.is50) {
+              const yMid = (yTop + yBot) / 2;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(x1, yMid);
+              ctx.lineTo(x2, yMid);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+
+            if (x2 - x1 > 34 && boxH >= 10) {
+              const lbl = z.inv ? 'IFVG' : (z.is50 ? 'FVG 50%' : 'Breakaway');
+              ctx.font = 'bold 9px "JetBrains Mono", monospace';
+              ctx.fillStyle = z.inv ? '#ffab40' : (z.dir === 1 ? '#00e676' : '#ff8a80');
+              ctx.fillText(lbl, x1 + 4, yTop + 10);
+            }
+            ctx.restore();
+          });
+        }
+
+        // 4. Order Block Pro Activo
+        if (!isMicroClean && st && st.activeOB && !st.activeOB.broken) {
+          const ob = st.activeOB;
+          const allowed = !APP_STATE.onlyWithTrend4h || dir4h === 0 || ob.dir === dir4h;
+          if (allowed) {
+            const x1 = Math.max(padLeft, idxToX(ob.createdIdx));
+            const x2 = Math.min(padLeft + plotW, idxToX(candles.length + 12));
+            if (x2 > x1) {
+              const yTop = priceToY(ob.top);
+              const yBot = priceToY(ob.bot);
+              const hBox = Math.max(4, yBot - yTop);
+              const isBuy = ob.dir === 1;
+              ctx.save();
+              ctx.fillStyle = isBuy ? 'rgba(0, 230, 118, 0.22)' : 'rgba(255, 23, 68, 0.22)';
+              ctx.strokeStyle = isBuy ? '#00e676' : '#ff1744';
+              ctx.lineWidth = 1.6;
+              ctx.fillRect(x1, yTop, x2 - x1, hBox);
+              ctx.strokeRect(x1, yTop, x2 - x1, hBox);
+
+              const liqTag = ob.swept ? ' · LIQ ✓' : (ob.liqBehind ? ' · LIQ DETRÁS' : '');
+              const obText = `${isBuy ? 'OB ▲' : 'OB ▼'} (${ob.prob}%) · ${ob.reg}${liqTag}`;
+              drawPillTag(ctx, x1 + 4, Math.max(padTop + 2, yTop - 16), obText, isBuy ? '#00e676' : '#ff1744', '#090d14');
+              ctx.restore();
+            }
+          }
+        }
+
+        // 5. Velas Japonesas
+        const candleW = Math.max(3, Math.min(22, (plotW / sliceLen) * 0.68));
+        slice.forEach((c, idxLocal) => {
+          const globalIdx = startIdx + idxLocal;
+          const x = idxToX(globalIdx);
+          if (x < padLeft - candleW || x > padLeft + plotW + candleW) return;
+
+          const isBull = c.close >= c.open;
+          const col = c.isSimulated ? '#fbbf24' : (isBull ? '#00e676' : '#ff5252');
+          const yHigh = priceToY(c.high);
+          const yLow = priceToY(c.low);
+          const yOpen = priceToY(c.open);
+          const yClose = priceToY(c.close);
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x, yHigh);
+          ctx.lineTo(x, yLow);
+          ctx.stroke();
+
+          ctx.fillStyle = col;
+          const topBody = Math.min(yOpen, yClose);
+          const bodyH = Math.max(1.8, Math.abs(yClose - yOpen));
+          ctx.fillRect(x - candleW / 2, topBody, candleW, bodyH);
+        });
+
+        // 6. Vela Fantasma / Proyección
+        if (!isMicroClean && APP_STATE.ghostCandleEnabled && candles.length >= 14) {
+          const lastC = candles[candles.length - 1];
+          const atr = calcATR(candles, 14);
+          const rng = Math.max(lastC.high - lastC.low, 0.0001);
+          const body = Math.abs(lastC.close - lastC.open);
+          const cpos = (lastC.close - lastC.low) / rng;
+          const brat = body / rng;
+          const sdir = lastC.close >= lastC.open ? 1 : -1;
+          const paDir = (cpos >= 0.58 && lastC.close >= lastC.open) ? 1 : ((cpos <= 0.42 && lastC.close <= lastC.open) ? -1 : sdir);
+          const impFactor = Math.min(Math.max(brat, 0.35), 1.0);
+          const bodyProj = atr * 0.65 * impFactor;
+          const wickProj = bodyProj * 0.35;
+
+          const pOpen = lastC.close;
+          const pClose = paDir === 1 ? pOpen + bodyProj : pOpen - bodyProj;
+          const pHi = Math.max(pOpen, pClose) + wickProj;
+          const pLo = Math.min(pOpen, pClose) - wickProj;
+
+          const xGhost = idxToX(candles.length + 1);
+          if (xGhost > padLeft && xGhost < padLeft + plotW - 10) {
+            const yHi = priceToY(pHi);
+            const yLo = priceToY(pLo);
+            const yOp = priceToY(pOpen);
+            const yCl = priceToY(pClose);
+            const gCol = paDir === 1 ? '#00e676' : '#ff5252';
+
+            ctx.save();
+            ctx.strokeStyle = gCol;
+            ctx.setLineDash([2, 2]);
+            ctx.beginPath();
+            ctx.moveTo(xGhost, yHi);
+            ctx.lineTo(xGhost, yLo);
+            ctx.stroke();
+
+            ctx.fillStyle = paDir === 1 ? 'rgba(0, 230, 118, 0.25)' : 'rgba(255, 82, 82, 0.25)';
+            ctx.setLineDash([3, 3]);
+            const topG = Math.min(yOp, yCl);
+            const hG = Math.max(4, Math.abs(yCl - yOp));
+            ctx.fillRect(xGhost - candleW / 2, topG, candleW, hG);
+            ctx.strokeRect(xGhost - candleW / 2, topG, candleW, hG);
+            ctx.setLineDash([]);
+
+            drawPillTag(ctx, xGhost + candleW / 2 + 4, yCl - 8, `${tf} ${paDir === 1 ? '▲' : '▼'} ${formatPrice(asset, pClose)}`, gCol, '#090d14');
+            ctx.restore();
+          }
+        }
+
+        // 7. Etiquetas Estructurales BOS / CHoCH
+        if (st && st.structureEvents) {
+          st.structureEvents.forEach(ev => {
+            if (ev.idx < startIdx || ev.fromIdx > endIdx) return;
+            const x1 = Math.max(padLeft, idxToX(ev.fromIdx));
+            const x2 = Math.min(padLeft + plotW, idxToX(ev.idx));
+            const y = priceToY(ev.price);
+            const isUp = ev.dir === 1;
+            const col = ev.type === 'CHoCH' ? (isUp ? '#00e676' : '#ff1744') : (isUp ? '#14b8a6' : '#ef4444');
+
+            ctx.save();
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 1.5;
+            if (ev.type === 'CHoCH') ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(x1, y);
+            ctx.lineTo(x2, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const midX = (x1 + x2) / 2;
+            drawPillTag(ctx, midX - 24, isUp ? y - 17 : y + 3, `${ev.type} ${isUp ? '▲' : '▼'}`, col, '#ffffff');
+            ctx.restore();
+          });
+        }
+
+        // 8. Fractales de Williams (Último Máximo y Mínimo)
+        if (!isMicroClean && APP_STATE.fractalsEnabled && st) {
+          if (st.williamsLastHi && st.williamsLastHi.idx >= startIdx - 10) {
+            const xh = idxToX(st.williamsLastHi.idx);
+            const yh = priceToY(st.williamsLastHi.price);
+            if (xh >= padLeft && xh <= padLeft + plotW) {
+              drawPillTag(ctx, Math.max(padLeft + 4, xh - 55), Math.max(padTop + 4, yh - 20), `ÚLT. MÁXIMO: ${formatPrice(asset, st.williamsLastHi.price)}`, '#263238', '#ffffff');
+            }
+          }
+          if (st.williamsLastLo && st.williamsLastLo.idx >= startIdx - 10) {
+            const xl = idxToX(st.williamsLastLo.idx);
+            const yl = priceToY(st.williamsLastLo.price);
+            if (xl >= padLeft && xl <= padLeft + plotW) {
+              drawPillTag(ctx, Math.max(padLeft + 4, xl - 10), Math.min(padTop + plotH - 18, yl + 6), `ÚLT. MÍNIMO: ${formatPrice(asset, st.williamsLastLo.price)}`, '#263238', '#ffffff');
+            }
+          }
+        }
+
+        // 9. Rayita del Precio Actual en Vivo + Contador Regresivo de Vela
+        const lastBar = candles[candles.length - 1];
+        if (lastBar) {
+          const xLive = Math.max(padLeft, Math.min(padLeft + plotW, idxToX(candles.length - 1)));
+          const rawYLive = priceToY(lastBar.close);
+          const yLive = Math.max(padTop + 10, Math.min(padTop + plotH - 22, rawYLive));
+          const liveCol = lastBar.close >= lastBar.open ? '#00e676' : '#ff5252';
+          const countdownStr = getCandleCountdownText(tf);
+
+          ctx.save();
+          if (rawYLive >= padTop && rawYLive <= padTop + plotH) {
+            ctx.strokeStyle = liveCol;
+            ctx.setLineDash([3, 3]);
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(xLive, yLive);
+            ctx.lineTo(padLeft + plotW, yLive);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          drawPillTag(ctx, padLeft + plotW + 2, yLive - 9, formatPrice(asset, lastBar.close), liveCol, '#090d14');
+          drawPillTag(ctx, padLeft + plotW + 2, yLive + 7, countdownStr, '#1e293b', '#fbbf24');
+          ctx.restore();
+        }
+
+        // 10. Dibujos del Usuario + Nodos de Edición
+        const allDrawings = [...getDrawingsList()];
+        if (APP_STATE.drawing.draft) allDrawings.push(APP_STATE.drawing.draft);
+
+        allDrawings.forEach(d => {
+          const isSel = d.id === APP_STATE.drawing.selectedId;
+          ctx.save();
+          ctx.strokeStyle = isSel ? '#38bdf8' : '#f59e0b';
+          ctx.fillStyle = isSel ? 'rgba(56, 189, 248, 0.16)' : 'rgba(245, 158, 11, 0.14)';
+          ctx.lineWidth = isSel ? 2 : 1.5;
+
+          const drawNode = pt => {
+            if (!isSel) return;
+            const s = dataToScreenPoint(pt);
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#0284c7';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          };
+
+          if (d.type === 'hline') {
+            const s1 = dataToScreenPoint(d.p1);
+            ctx.beginPath();
+            ctx.moveTo(padLeft, s1.y);
+            ctx.lineTo(padLeft + plotW, s1.y);
+            ctx.stroke();
+            drawPillTag(ctx, padLeft + plotW + 2, s1.y - 8, formatPrice(asset, d.p1.price), isSel ? '#38bdf8' : '#f59e0b', '#090d14');
+            drawNode({ idx: Math.round(startIdxFloat + sliceLen * 0.5), price: d.p1.price });
+          } else if (d.type === 'hray') {
+            const s1 = dataToScreenPoint(d.p1);
+            ctx.beginPath();
+            ctx.moveTo(s1.x, s1.y);
+            ctx.lineTo(padLeft + plotW, s1.y);
+            ctx.stroke();
+            drawNode(d.p1);
+          } else if (d.type === 'trendline' && d.p2) {
+            const s1 = dataToScreenPoint(d.p1);
+            const s2 = dataToScreenPoint(d.p2);
+            ctx.beginPath();
+            ctx.moveTo(s1.x, s1.y);
+            ctx.lineTo(s2.x, s2.y);
+            ctx.stroke();
+            drawNode(d.p1);
+            drawNode(d.p2);
+          } else if (d.type === 'fib' && d.p2) {
+            const s1 = dataToScreenPoint(d.p1);
+            const s2 = dataToScreenPoint(d.p2);
+            const leftX = Math.min(s1.x, s2.x);
+            const rightX = Math.max(s1.x, s2.x);
+
+            // Diagonal punteada entre punto 1 y punto 0
+            ctx.strokeStyle = isSel ? '#38bdf8' : '#787b86';
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(s1.x, s1.y);
+            ctx.lineTo(s2.x, s2.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            const fibSpec = [
+              { ratio: 1,      label: '1',      color: '#787b86' },
+              { ratio: 0.618,  label: '0,618',  color: '#009688' },
+              { ratio: 0,      label: '0',      color: '#787b86' },
+              { ratio: -0.382, label: '-0,382', color: '#f23645' },
+              { ratio: -0.618, label: '-0,618', color: '#e91e63' },
+              { ratio: -1,     label: '-1',     color: '#f23645' }
+            ];
+
+            ctx.font = 'bold 10px "JetBrains Mono", monospace';
+            fibSpec.forEach(item => {
+              const pLvl = d.p2.price + (d.p1.price - d.p2.price) * item.ratio;
+              const yLvl = dataToScreenPoint({ idx: d.p1.idx, price: pLvl }).y;
+
+              ctx.strokeStyle = item.color;
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(leftX, yLvl);
+              ctx.lineTo(rightX, yLvl);
+              ctx.stroke();
+
+              const lblText = `${item.label} (${formatPrice(asset, pLvl)})`;
+              const txtW = ctx.measureText(lblText).width;
+              ctx.fillStyle = item.color;
+              ctx.fillText(lblText, Math.max(padLeft + 2, leftX - txtW - 6), yLvl + 3);
+            });
+
+            drawNode(d.p1);
+            drawNode(d.p2);
+          } else if (d.type === 'rect' && d.p2) {
+            const s1 = dataToScreenPoint(d.p1);
+            const s2 = dataToScreenPoint(d.p2);
+            const x = Math.min(s1.x, s2.x);
+            const y = Math.min(s1.y, s2.y);
+            const w = Math.abs(s2.x - s1.x);
+            const h = Math.abs(s2.y - s1.y);
+            ctx.fillRect(x, y, w, h);
+            ctx.strokeRect(x, y, w, h);
+            drawNode(d.p1);
+            drawNode(d.p2);
+            drawNode({ idx: d.p1.idx, price: d.p2.price });
+            drawNode({ idx: d.p2.idx, price: d.p1.price });
+          } else if (d.type === 'path' && d.points && d.points.length) {
+            ctx.beginPath();
+            d.points.forEach((pt, idxP) => {
+              const s = dataToScreenPoint(pt);
+              if (idxP === 0) ctx.moveTo(s.x, s.y);
+              else ctx.lineTo(s.x, s.y);
+            });
+            ctx.stroke();
+            d.points.forEach(pt => drawNode(pt));
+          } else if (d.type === 'text') {
+            const s1 = dataToScreenPoint(d.p1);
+            drawPillTag(ctx, s1.x, s1.y - 8, d.text || 'Nota', isSel ? '#0284c7' : '#1e293b', '#ffffff');
+            drawNode(d.p1);
+          } else if (d.type === 'pricelabel') {
+            const s1 = dataToScreenPoint(d.p1);
+            drawPillTag(ctx, s1.x, s1.y - 8, `◆ ${formatPrice(asset, d.p1.price)}`, isSel ? '#38bdf8' : '#14b8a6', '#090d14');
+            drawNode(d.p1);
+          }
+          ctx.restore();
+        });
+
+        // 11. Crosshair de cursor
+        if (APP_STATE.view.mouseX != null && APP_STATE.view.mouseY != null) {
+          const mx = APP_STATE.view.mouseX;
+          const my = APP_STATE.view.mouseY;
+          if (mx >= padLeft && mx <= padLeft + plotW && my >= padTop && my <= padTop + plotH) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(mx, padTop);
+            ctx.lineTo(mx, padTop + plotH);
+            ctx.moveTo(padLeft, my);
+            ctx.lineTo(padLeft + plotW, my);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      // ---------------------------------------------------------
+      // 8. INTERACCIONES DE CANVAS (RATÓN + TÁCTIL + PINCH ZOOM + EDICIÓN)
+      // ---------------------------------------------------------
+      function initCanvasInteractions() {
+        const canvas = document.getElementById('trading-canvas');
+        if (!canvas) return;
+
+        const getCoords = e => {
+          const r = canvas.getBoundingClientRect();
+          const clientX = e.touches && e.touches.length ? e.touches[0].clientX : e.clientX;
+          const clientY = e.touches && e.touches.length ? e.touches[0].clientY : e.clientY;
+          return { x: clientX - r.left, y: clientY - r.top };
+        };
+
+        const handlePointerDown = (px, py) => {
+          const tool = APP_STATE.drawing.tool;
+          const dp = screenToDataPoint(px, py);
+          if (!dp || !chartGeom) return;
+
+          // Zona de escala de precios derecha (arrastre vertical estilo TradingView)
+          const onPriceAxis = px >= chartGeom.padLeft + chartGeom.plotW;
+          if (onPriceAxis) {
+            APP_STATE.view.isDragging = true;
+            APP_STATE.view.dragMode = 'scaleY';
+            APP_STATE.view.dragStartY = py;
+            APP_STATE.view.dragStartMinP = chartGeom.minP;
+            APP_STATE.view.dragStartMaxP = chartGeom.maxP;
+            return;
+          }
+
+          if (tool === 'cursor') {
+            const hit = hitTestDrawing(px, py);
+            if (hit) {
+              APP_STATE.drawing.selectedId = hit.id;
+              APP_STATE.drawing.editHandle = hit.handle;
+              APP_STATE.drawing.lastDragPoint = dp;
+              updateDrawingActionButtons();
+              renderChartCanvas();
+              return;
+            }
+            APP_STATE.drawing.selectedId = null;
+            APP_STATE.drawing.editHandle = null;
+            updateDrawingActionButtons();
+            APP_STATE.view.isDragging = true;
+            APP_STATE.view.dragMode = 'pan';
+            APP_STATE.view.dragStartX = px;
+            APP_STATE.view.dragStartY = py;
+            APP_STATE.view.dragStartOffset = APP_STATE.view.offsetFromRight;
+            APP_STATE.view.dragStartMinP = chartGeom.minP;
+            APP_STATE.view.dragStartMaxP = chartGeom.maxP;
+            renderChartCanvas();
+            return;
+          }
+
+          if (tool === 'hline' || tool === 'hray' || tool === 'pricelabel') {
+            getDrawingsList().push({
+              id: 'drw_' + Date.now(),
+              type: tool,
+              p1: dp
+            });
+            saveStoredDrawings();
+            setDrawingTool('cursor');
+            return;
+          }
+
+          if (tool === 'text') {
+            APP_STATE.drawing.pendingLegendPoint = dp;
+            const bar = document.getElementById('legend-input-bar');
+            bar.classList.remove('hidden');
+            document.getElementById('legend-text-field').focus();
+            return;
+          }
+
+          if (tool === 'trendline' || tool === 'rect' || tool === 'fib') {
+            if (!APP_STATE.drawing.draft) {
+              APP_STATE.drawing.draft = {
+                id: 'drw_' + Date.now(),
+                type: tool,
+                p1: dp,
+                p2: dp
+              };
+            } else {
+              APP_STATE.drawing.draft.p2 = dp;
+              getDrawingsList().push(APP_STATE.drawing.draft);
+              saveStoredDrawings();
+              APP_STATE.drawing.draft = null;
+              setDrawingTool('cursor');
+            }
+            renderChartCanvas();
+            return;
+          }
+
+          if (tool === 'path') {
+            if (!APP_STATE.drawing.draft) {
+              APP_STATE.drawing.draft = {
+                id: 'drw_' + Date.now(),
+                type: 'path',
+                points: [dp]
+              };
+            } else {
+              APP_STATE.drawing.draft.points.push(dp);
+            }
+            updateDrawingActionButtons();
+            renderChartCanvas();
+          }
+        };
+
+        const handlePointerMove = (px, py) => {
+          APP_STATE.view.mouseX = px;
+          APP_STATE.view.mouseY = py;
+          const dp = screenToDataPoint(px, py);
+
+          // Actualizar OHLC superior según la vela bajo el cursor
+          if (dp && chartGeom && chartGeom.candles[dp.idx]) {
+            const c = chartGeom.candles[dp.idx];
+            const ohlcEl = document.getElementById('chart-ohlc');
+            if (ohlcEl) {
+              ohlcEl.textContent = `O: ${formatPrice(APP_STATE.asset, c.open)} H: ${formatPrice(APP_STATE.asset, c.high)} L: ${formatPrice(APP_STATE.asset, c.low)} C: ${formatPrice(APP_STATE.asset, c.close)}`;
+            }
+          }
+
+          // Edición activa de un dibujo seleccionado
+          if (APP_STATE.drawing.selectedId && APP_STATE.drawing.editHandle && dp && APP_STATE.drawing.lastDragPoint) {
+            const d = getDrawingsList().find(item => item.id === APP_STATE.drawing.selectedId);
+            if (d) {
+              const h = APP_STATE.drawing.editHandle;
+              const dIdx = dp.idx - APP_STATE.drawing.lastDragPoint.idx;
+              const dPrice = dp.price - APP_STATE.drawing.lastDragPoint.price;
+
+              if (h === 'body') {
+                if (d.p1) {
+                  d.p1.idx += dIdx;
+                  d.p1.price += dPrice;
+                }
+                if (d.p2) {
+                  d.p2.idx += dIdx;
+                  d.p2.price += dPrice;
+                }
+                if (d.points) {
+                  d.points.forEach(pt => {
+                    pt.idx += dIdx;
+                    pt.price += dPrice;
+                  });
+                }
+              } else if (h === 'p1' && d.p1) {
+                d.p1 = { ...dp };
+              } else if (h === 'p2' && d.p2) {
+                d.p2 = { ...dp };
+              } else if (h === 'c_11' && d.p1) {
+                d.p1 = { ...dp };
+              } else if (h === 'c_22' && d.p2) {
+                d.p2 = { ...dp };
+              } else if (h === 'c_12' && d.p1 && d.p2) {
+                d.p1.idx = dp.idx;
+                d.p2.price = dp.price;
+              } else if (h === 'c_21' && d.p1 && d.p2) {
+                d.p2.idx = dp.idx;
+                d.p1.price = dp.price;
+              } else if (h.startsWith('pt_') && d.points) {
+                const k = parseInt(h.split('_')[1], 10);
+                if (d.points[k]) d.points[k] = { ...dp };
+              }
+
+              APP_STATE.drawing.lastDragPoint = dp;
+              saveStoredDrawings();
+              renderChartCanvas();
+              return;
+            }
+          }
+
+          // Vista previa al dibujar línea/rectángulo/fibonacci
+          if (APP_STATE.drawing.draft && dp && (APP_STATE.drawing.tool === 'trendline' || APP_STATE.drawing.tool === 'rect' || APP_STATE.drawing.tool === 'fib')) {
+            APP_STATE.drawing.draft.p2 = dp;
+            renderChartCanvas();
+            return;
+          }
+
+          // Desplazamiento libre en 2D o escalado vertical en eje de precios (estilo TradingView)
+          if (APP_STATE.view.isDragging && chartGeom) {
+            if (APP_STATE.view.dragMode === 'scaleY') {
+              const dy = py - APP_STATE.view.dragStartY;
+              const factor = Math.max(0.2, Math.min(5.0, Math.exp(dy * 0.007)));
+              const midP = (APP_STATE.view.dragStartMinP + APP_STATE.view.dragStartMaxP) / 2;
+              const halfSpan = ((APP_STATE.view.dragStartMaxP - APP_STATE.view.dragStartMinP) / 2) * factor;
+              APP_STATE.view.autoScaleY = false;
+              APP_STATE.view.priceMin = midP - halfSpan;
+              APP_STATE.view.priceMax = midP + halfSpan;
+              renderChartCanvas();
+              return;
+            }
+
+            const dx = px - APP_STATE.view.dragStartX;
+            const dy = py - APP_STATE.view.dragStartY;
+            const barsMoved = (dx / chartGeom.plotW) * APP_STATE.view.visibleBars;
+            APP_STATE.view.offsetFromRight = APP_STATE.view.dragStartOffset + barsMoved;
+
+            if (Math.abs(dy) > 3 || !APP_STATE.view.autoScaleY) {
+              const spanP = APP_STATE.view.dragStartMaxP - APP_STATE.view.dragStartMinP;
+              const priceShift = (dy / chartGeom.plotH) * spanP;
+              APP_STATE.view.autoScaleY = false;
+              APP_STATE.view.priceMin = APP_STATE.view.dragStartMinP + priceShift;
+              APP_STATE.view.priceMax = APP_STATE.view.dragStartMaxP + priceShift;
+            }
+            renderChartCanvas();
+            return;
+          }
+
+          renderChartCanvas();
+        };
+
+        const handlePointerUp = () => {
+          APP_STATE.view.isDragging = false;
+          APP_STATE.view.pinchDist = null;
+          APP_STATE.drawing.editHandle = null;
+          APP_STATE.drawing.lastDragPoint = null;
+        };
+
+        canvas.addEventListener('mousedown', e => {
+          const { x, y } = getCoords(e);
+          handlePointerDown(x, y);
+        });
+        canvas.addEventListener('mousemove', e => {
+          const { x, y } = getCoords(e);
+          handlePointerMove(x, y);
+        });
+        window.addEventListener('mouseup', handlePointerUp);
+        canvas.addEventListener('mouseleave', () => {
+          APP_STATE.view.mouseX = null;
+          APP_STATE.view.mouseY = null;
+          renderChartCanvas();
+        });
+
+        canvas.addEventListener('dblclick', e => {
+          if (APP_STATE.drawing.tool === 'path') {
+            finishActivePath();
+            return;
+          }
+          const { x } = getCoords(e);
+          if (chartGeom && x >= chartGeom.padLeft + chartGeom.plotW) {
+            APP_STATE.view.autoScaleY = true;
+            renderChartCanvas();
+          }
+        });
+
+        canvas.addEventListener('wheel', e => {
+          e.preventDefault();
+          const { x } = getCoords(e);
+          if (chartGeom && x >= chartGeom.padLeft + chartGeom.plotW) {
+            const factor = e.deltaY > 0 ? 1.12 : 0.89;
+            const midP = (chartGeom.minP + chartGeom.maxP) / 2;
+            const halfSpan = ((chartGeom.maxP - chartGeom.minP) / 2) * factor;
+            APP_STATE.view.autoScaleY = false;
+            APP_STATE.view.priceMin = midP - halfSpan;
+            APP_STATE.view.priceMax = midP + halfSpan;
+            renderChartCanvas();
+            return;
+          }
+          const factor = e.deltaY > 0 ? 1.12 : 0.89;
+          APP_STATE.view.visibleBars = Math.max(12, Math.min(200, APP_STATE.view.visibleBars * factor));
+          renderChartCanvas();
+        }, { passive: false });
+
+        // Soporte táctil + zoom libre 2D con dos dedos
+        canvas.addEventListener('touchstart', e => {
+          if (e.touches.length === 2 && chartGeom) {
+            APP_STATE.view.isDragging = false;
+            const dx = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
+            const dy = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
+            APP_STATE.view.pinchDist = Math.hypot(dx, dy);
+            APP_STATE.view.pinchDistY = Math.max(20, dy);
+            APP_STATE.view.pinchStartBars = APP_STATE.view.visibleBars;
+            APP_STATE.view.pinchStartSpanP = chartGeom.maxP - chartGeom.minP;
+            APP_STATE.view.pinchMidP = (chartGeom.maxP + chartGeom.minP) / 2;
+            return;
+          }
+          if (e.touches.length === 1) {
+            const { x, y } = getCoords(e);
+            handlePointerDown(x, y);
+          }
+        }, { passive: false });
+
+        canvas.addEventListener('touchmove', e => {
+          e.preventDefault();
+          if (e.touches.length === 2 && APP_STATE.view.pinchDist) {
+            const dx = Math.abs(e.touches[0].clientX - e.touches[1].clientX);
+            const dy = Math.abs(e.touches[0].clientY - e.touches[1].clientY);
+            const dist = Math.hypot(dx, dy);
+            const ratioX = APP_STATE.view.pinchDist / Math.max(12, dist);
+            APP_STATE.view.visibleBars = Math.max(12, Math.min(200, APP_STATE.view.pinchStartBars * ratioX));
+
+            if (dy > 35 && APP_STATE.view.pinchDistY) {
+              const ratioY = APP_STATE.view.pinchDistY / Math.max(20, dy);
+              const halfSpan = (APP_STATE.view.pinchStartSpanP / 2) * ratioY;
+              APP_STATE.view.autoScaleY = false;
+              APP_STATE.view.priceMin = APP_STATE.view.pinchMidP - halfSpan;
+              APP_STATE.view.priceMax = APP_STATE.view.pinchMidP + halfSpan;
+            }
+            renderChartCanvas();
+            return;
+          }
+          if (e.touches.length === 1) {
+            const { x, y } = getCoords(e);
+            handlePointerMove(x, y);
+          }
+        }, { passive: false });
+
+        canvas.addEventListener('touchend', handlePointerUp);
+        window.addEventListener('resize', renderChartCanvas);
+      }
+
+      // ---------------------------------------------------------
+      // 9. TABLAS EN VIVO + INTERFAZ GENERAL
+      // ---------------------------------------------------------
+      function renderLiveTables() {
+        const biasBody = document.getElementById('tbl-bias-body');
+        const obBody = document.getElementById('tbl-ob-body');
+        if (!biasBody || !obBody) return;
+
+        const biasRows = [
+          { label: 'ORO 4h', asset: 'XAUUSD', tf: '4h', color: 'text-amber-300' },
+          { label: 'ORO 5m', asset: 'XAUUSD', tf: '5m', color: 'text-amber-300' },
+          { label: 'BTC 4h', asset: 'BTCUSDT', tf: '4h', color: 'text-slate-200' },
+          { label: 'BTC 5m', asset: 'BTCUSDT', tf: '5m', color: 'text-slate-200' }
+        ];
+
+        biasBody.innerHTML = biasRows.map(r => {
+          const st = APP_STATE.smc[r.asset]?.[r.tf] || { dir: 0, vel: 3, buyPct: 50 };
+          const dInfo = APP_STATE.daily[r.asset] || { buyPct: 50, dir: 1 };
+          const dirBadge = st.dir === 1
+            ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">ALCISTA ▲</span>'
+            : st.dir === -1
+              ? '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold">BAJISTA ▼</span>'
+              : '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400">NEUTRO</span>';
+          const dayBadge = dInfo.dir === 1
+            ? `<span class="text-emerald-400 font-mono">${dInfo.buyPct}% C ▲</span>`
+            : `<span class="text-rose-400 font-mono">${100 - dInfo.buyPct}% V ▼</span>`;
+
+          return `
+            <tr onclick="jumpToAssetTF('${r.asset}', '${r.tf}')" class="hover:bg-slate-800/50 cursor-pointer transition-colors">
+              <td class="py-2 px-2.5 font-bold ${r.color}">${r.label}</td>
+              <td class="py-2 px-2.5 text-center">${dirBadge}</td>
+              <td class="py-2 px-2.5 text-center font-mono text-slate-300">${st.vel}v · ${st.buyPct}% C</td>
+              <td class="py-2 px-2.5 text-center">${dayBadge}</td>
+            </tr>
+          `;
+        }).join('');
+
+        const obRows = [
+          { label: 'ORO 4h', asset: 'XAUUSD', tf: '4h', color: 'text-amber-300' },
+          { label: 'ORO 15m', asset: 'XAUUSD', tf: '15m', color: 'text-amber-300' },
+          { label: 'ORO 5m', asset: 'XAUUSD', tf: '5m', color: 'text-amber-300' },
+          { label: 'BTC 4h', asset: 'BTCUSDT', tf: '4h', color: 'text-slate-200' },
+          { label: 'BTC 15m', asset: 'BTCUSDT', tf: '15m', color: 'text-slate-200' },
+          { label: 'BTC 5m', asset: 'BTCUSDT', tf: '5m', color: 'text-slate-200' }
+        ];
+
+        obBody.innerHTML = obRows.map(r => {
+          const st = APP_STATE.smc[r.asset]?.[r.tf];
+          const ob = st?.activeOB;
+          let bloqueHtml = '<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px]">SIN OB</span>';
+          let probHtml = '—';
+          let zonaHtml = '—';
+
+          if (ob) {
+            if (ob.broken) {
+              bloqueHtml = '<span class="px-2 py-0.5 rounded bg-amber-900/50 text-amber-300 text-[10px]">ROTO</span>';
+            } else if (ob.dir === 1) {
+              bloqueHtml = '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px]">COMPRA ▲</span>';
+              probHtml = `<span class="font-mono text-slate-200">${ob.prob}% · ${ob.reg}${ob.swept ? ' · LIQ✓' : ''}</span>`;
+              zonaHtml = `<span class="font-mono text-slate-300">${formatPrice(r.asset, ob.bot)}-${formatPrice(r.asset, ob.top)}</span>`;
+            } else {
+              bloqueHtml = '<span class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-400 font-bold text-[10px]">VENTA ▼</span>';
+              probHtml = `<span class="font-mono text-slate-200">${ob.prob}% · ${ob.reg}${ob.swept ? ' · LIQ✓' : ''}</span>`;
+              zonaHtml = `<span class="font-mono text-slate-300">${formatPrice(r.asset, ob.bot)}-${formatPrice(r.asset, ob.top)}</span>`;
+            }
+          }
+
+          return `
+            <tr onclick="jumpToAssetTF('${r.asset}', '${r.tf}')" class="hover:bg-slate-800/50 cursor-pointer transition-colors">
+              <td class="py-2 px-2.5 font-bold ${r.color}">${r.label}</td>
+              <td class="py-2 px-2.5 text-center">${bloqueHtml}</td>
+              <td class="py-2 px-2.5 text-center">${probHtml}</td>
+              <td class="py-2 px-2.5 text-right">${zonaHtml}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderAllUI() {
+        const btcLast = APP_STATE.candles.BTCUSDT['5m']?.slice(-1)[0]?.close;
+        const xauLast = APP_STATE.candles.XAUUSD['5m']?.slice(-1)[0]?.close;
+
+        const hdrBtc = document.getElementById('hdr-btc-price');
+        const hdrXau = document.getElementById('hdr-xau-price');
+        if (hdrBtc) hdrBtc.textContent = formatPrice('BTCUSDT', btcLast);
+        if (hdrXau) hdrXau.textContent = formatPrice('XAUUSD', xauLast);
+
+        const titleEl = document.getElementById('chart-title');
+        if (titleEl) titleEl.textContent = `${APP_STATE.asset} · ${APP_STATE.timeframe}`;
+
+        const cdBadge = document.getElementById('candle-countdown-badge');
+        if (cdBadge) cdBadge.textContent = `⏱ ${getCandleCountdownText(APP_STATE.timeframe)}`;
+
+        const feedEl = document.getElementById('chart-feed-label');
+        if (feedEl) {
+          feedEl.textContent = APP_STATE.asset === 'BTCUSDT' ? APP_STATE.btcFeedStatus : APP_STATE.xauFeedStatus;
+        }
+
+        const isMicro = APP_STATE.timeframe === '1m' || APP_STATE.timeframe === '3m';
+        const banner = document.getElementById('clean-mode-banner');
+        const cleanTfLabel = document.getElementById('clean-tf-label');
+        const tablesBox = document.getElementById('live-tables-container');
+        if (banner) banner.classList.toggle('hidden', !isMicro);
+        if (cleanTfLabel) cleanTfLabel.textContent = APP_STATE.timeframe;
+        if (tablesBox) tablesBox.classList.toggle('hidden', isMicro);
+
+        renderLiveTables();
+        renderChartCanvas();
+      }
+
+      // ---------------------------------------------------------
+      // 10. CONTROLES DE NAVEGACIÓN Y TOGGLES
+      // ---------------------------------------------------------
+      function setAsset(asset) {
+        APP_STATE.asset = asset;
+        APP_STATE.view.autoScaleY = true;
+        document.getElementById('btn-asset-btc').className = asset === 'BTCUSDT'
+          ? 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-slate-800 text-white shadow'
+          : 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white';
+        document.getElementById('btn-asset-xau').className = asset === 'XAUUSD'
+          ? 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 bg-slate-800 text-white shadow'
+          : 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 text-slate-400 hover:text-white';
+        renderAllUI();
+      }
+
+      function setTimeframe(tf) {
+        APP_STATE.timeframe = tf;
+        APP_STATE.view.autoScaleY = true;
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+          const active = btn.dataset.tf === tf;
+          btn.className = active
+            ? 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white shadow transition-all'
+            : 'tf-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition-all';
+        });
+        renderAllUI();
+      }
+
+      function jumpToAssetTF(asset, tf) {
+        setAsset(asset);
+        setTimeframe(tf);
+      }
+
+      function resetChartView() {
+        APP_STATE.view.visibleBars = 65;
+        APP_STATE.view.offsetFromRight = -16;
+        APP_STATE.view.autoScaleY = true;
+        APP_STATE.view.priceMin = null;
+        APP_STATE.view.priceMax = null;
+        renderChartCanvas();
+      }
+
+      function styleToggleButton(btnId, active) {
+        const btn = document.getElementById(btnId);
+        if (!btn) return;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-teal-300 text-[11px] font-semibold transition-all'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-slate-400 text-[11px] font-semibold transition-all';
+      }
+
+      function toggleTrendFilter() {
+        APP_STATE.onlyWithTrend4h = !APP_STATE.onlyWithTrend4h;
+        const icon = document.getElementById('icon-trend-filter');
+        if (icon) icon.className = APP_STATE.onlyWithTrend4h ? 'fa-solid fa-toggle-on text-sm text-teal-400' : 'fa-solid fa-toggle-off text-sm text-slate-500';
+        renderChartCanvas();
+      }
+
+      function toggleWilliamsFractals() {
+        APP_STATE.fractalsEnabled = !APP_STATE.fractalsEnabled;
+        styleToggleButton('btn-frc-toggle', APP_STATE.fractalsEnabled);
+        renderChartCanvas();
+      }
+
+      function toggleGhostCandle() {
+        APP_STATE.ghostCandleEnabled = !APP_STATE.ghostCandleEnabled;
+        styleToggleButton('btn-ghost-toggle', APP_STATE.ghostCandleEnabled);
+        renderChartCanvas();
+      }
+
+      function toggleFVG() {
+        APP_STATE.fvgEnabled = !APP_STATE.fvgEnabled;
+        styleToggleButton('btn-fvg-toggle', APP_STATE.fvgEnabled);
+        renderChartCanvas();
+      }
+
+      function toggleVolumeProfile() {
+        APP_STATE.volumeProfileEnabled = !APP_STATE.volumeProfileEnabled;
+        styleToggleButton('btn-vp-toggle', APP_STATE.volumeProfileEnabled);
+        renderChartCanvas();
+      }
+
+      function toggleSoundPush() {
+        APP_STATE.soundEnabled = !APP_STATE.soundEnabled;
+        const icon = document.getElementById('icon-sound');
+        if (icon) icon.className = APP_STATE.soundEnabled ? 'fa-solid fa-bell text-xs sm:text-sm text-emerald-400' : 'fa-solid fa-bell-slash text-xs sm:text-sm text-slate-500';
+        showToast(APP_STATE.soundEnabled ? 'Sonido activado' : 'Sonido silenciado', 'Preferencia de alertas actualizada.', 'info');
+      }
+
+      function toggleTelegramDispatch() {
+        APP_STATE.telegramDispatchEnabled = !APP_STATE.telegramDispatchEnabled;
+        const dot = document.getElementById('tg-status-dot');
+        if (dot) dot.className = APP_STATE.telegramDispatchEnabled ? 'w-1.5 h-1.5 rounded-full bg-emerald-400' : 'w-1.5 h-1.5 rounded-full bg-slate-500';
+        showToast('Telegram API', APP_STATE.telegramDispatchEnabled ? 'Envío automático activado.' : 'Envío automático pausado.', 'info');
+      }
+
+      function switchSideTab(tab) {
+        const isCopilot = tab === 'copilot';
+        document.getElementById('view-copilot-chat').classList.toggle('hidden', !isCopilot);
+        document.getElementById('view-alerts-center').classList.toggle('hidden', isCopilot);
+        document.getElementById('tab-copilot').className = isCopilot ? 'px-2.5 py-1 rounded-lg font-bold bg-slate-800 text-white' : 'px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white';
+        document.getElementById('tab-alerts').className = !isCopilot ? 'px-2.5 py-1 rounded-lg font-bold bg-slate-800 text-white flex items-center gap-1' : 'px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white flex items-center gap-1';
+      }
+
+      // ---------------------------------------------------------
+      // 11. ALERTAS, TELEGRAM (/api/telegram), TOASTS Y COPILOTO IA
+      // ---------------------------------------------------------
+      function showToast(title, desc, tone = 'info') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const borderCol = tone === 'success' ? 'border-emerald-500/50' : tone === 'danger' ? 'border-rose-500/50' : 'border-teal-500/50';
+        const el = document.createElement('div');
+        el.className = `pointer-events-auto bg-slate-900/95 border ${borderCol} rounded-xl p-3 shadow-2xl text-xs transition-all`;
+        el.innerHTML = `<div class="font-bold text-white mb-0.5">${title}</div><div class="text-slate-300">${desc}</div>`;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 300);
+        }, 3800);
+      }
+
+      async function dispatchToServerTelegram(payload) {
+        if (!APP_STATE.telegramDispatchEnabled) return;
+        try {
+          await fetch('/api/telegram', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (e) {}
+      }
+
+      async function sendTestServerTelegram() {
+        showToast('Enviando prueba...', 'Conectando con /api/telegram en Vercel.', 'info');
+        try {
+          const res = await fetch('/api/telegram', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              asset: APP_STATE.asset,
+              timeframe: APP_STATE.timeframe,
+              direction: 'PRUEBA SISTEMA',
+              prob: 80,
+              zone: 'Conexión OK',
+              text: `✅ Prueba desde Terminal djorgeleal (${APP_STATE.asset} ${APP_STATE.timeframe})`
+            })
+          });
+          if (res.ok) showToast('Telegram OK', 'Mensaje de prueba enviado correctamente.', 'success');
+          else showToast('Revisar Vercel', 'Verifica TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID.', 'danger');
+        } catch (e) {
+          showToast('Sin backend local', 'Este botón funciona al abrir tu app desplegada en Vercel.', 'info');
+        }
+      }
+
+      function triggerNewOBNotification(asset, tf, ob, dir4h) {
+        const dirTxt = ob.dir === 1 ? 'COMPRA ▲' : 'VENTA ▼';
+        const zoneStr = `${formatPrice(asset, ob.bot)} - ${formatPrice(asset, ob.top)}`;
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+        APP_STATE.alertsLog.unshift({ asset, tf, dirTxt, prob: ob.prob, reg: ob.reg, swept: ob.swept, zoneStr, timeStr });
+        const badge = document.getElementById('alert-badge');
+        if (badge) badge.textContent = String(APP_STATE.alertsLog.length);
+
+        const listEl = document.getElementById('alerts-list');
+        if (listEl) {
+          listEl.innerHTML = APP_STATE.alertsLog.map(a => `
+            <div class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80">
+              <div class="flex items-center justify-between font-bold">
+                <span class="text-white">${a.asset} · ${a.tf}</span>
+                <span class="${a.dirTxt.includes('COMPRA') ? 'text-emerald-400' : 'text-rose-400'}">${a.dirTxt}</span>
+              </div>
+              <div class="text-slate-300 font-mono mt-1">Prob: ${a.prob}% · ${a.reg}${a.swept ? ' · LIQ✓' : ''}</div>
+              <div class="flex items-center justify-between text-slate-400 font-mono text-[11px] mt-1">
+                <span>Zona: ${a.zoneStr}</span>
+                <span>${a.timeStr}</span>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        showToast(`Nuevo OB ${dirTxt} (${ob.prob}%)`, `${asset} (${tf}) · Zona ${zoneStr}`, ob.dir === 1 ? 'success' : 'danger');
+        if (!ob.isSimulated) {
+          dispatchToServerTelegram({
+            asset,
+            timeframe: tf,
+            direction: dirTxt,
+            prob: ob.prob,
+            reg: ob.reg,
+            swept: ob.swept,
+            dir4h,
+            zone: zoneStr
+          });
+        }
+      }
+
+      function clearAlertsLog() {
+        APP_STATE.alertsLog = [];
+        const badge = document.getElementById('alert-badge');
+        if (badge) badge.textContent = '0';
+        const listEl = document.getElementById('alerts-list');
+        if (listEl) listEl.innerHTML = '<div class="text-center text-slate-500 py-8">Historial de alertas limpio.</div>';
+      }
+
+      function buildLocalCopilotAnalysis(question) {
+        const asset = APP_STATE.asset;
+        const tf = APP_STATE.timeframe;
+        const st = APP_STATE.smc[asset]?.[tf];
+        const st4h = APP_STATE.smc[asset]?.['4h'];
+        const dir4hTxt = st4h?.dir === 1 ? 'ALCISTA ▲' : st4h?.dir === -1 ? 'BAJISTA ▼' : 'NEUTRO';
+        const ob = st?.activeOB;
+
+        if (!ob || ob.broken) {
+          return `En <strong>${asset} (${tf})</strong> no hay un Order Block activo sin mitigar en este momento. El sesgo mayor en <strong>4h</strong> está <strong>${dir4hTxt}</strong>. Espera un nuevo quiebre estructural (<code>BOS</code> o <code>CHoCH</code>) con barrido de liquidez antes de entrar.`;
+        }
+        const obDir = ob.dir === 1 ? 'COMPRA ▲' : 'VENTA ▼';
+        const aligned = (ob.dir === 1 && st4h?.dir === 1) || (ob.dir === -1 && st4h?.dir === -1);
+        const liqStatus = ob.swept
+          ? 'con <strong>barrido de liquidez confirmado (LIQ ✓)</strong>, lo que aumenta la fiabilidad del rebote.'
+          : ob.liqBehind
+            ? 'con <strong>liquidez pendiente detrás (LIQ DETRÁS)</strong>; precaución porque el precio podría barrer ese mínimo/máximo antes de reaccionar.'
+            : 'sin liquidez inmediata detrás.';
+
+        return `<strong>Lectura SMC · ${asset} (${tf}):</strong><br>• Bloque activo de <strong>${obDir}</strong> en zona <code>${formatPrice(asset, ob.bot)} - ${formatPrice(asset, ob.top)}</code> con probabilidad del <strong>${ob.prob}%</strong> en régimen <strong>${ob.reg}</strong>.<br>• Estado de liquidez: ${liqStatus}<br>• Alineación 4h: <strong>${dir4hTxt}</strong> (${aligned ? 'A favor de la estructura mayor ✅' : 'Contra tendencia 4h, exige confirmación en vela ⚠️'}).`;
+      }
+
+      function appendChatBubble(role, html) {
+        const box = document.getElementById('chat-messages');
+        if (!box) return;
+        const div = document.createElement('div');
+        div.className = role === 'user'
+          ? 'ml-8 bg-teal-600/25 border border-teal-500/40 rounded-2xl rounded-tr-sm p-2.5 text-slate-100'
+          : 'mr-4 bg-slate-800/85 border border-slate-700/70 rounded-2xl rounded-tl-sm p-3 text-slate-200';
+        div.innerHTML = html;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function askCopilotQuick(promptText) {
+        switchSideTab('copilot');
+        appendChatBubble('user', promptText);
+        setTimeout(() => {
+          appendChatBubble('ai', buildLocalCopilotAnalysis(promptText));
+        }, 220);
+      }
+
+      function handleChatSubmit(e) {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        const txt = (input.value || '').trim();
+        if (!txt) return;
+        input.value = '';
+        askCopilotQuick(txt);
+      }
+
+      // ---------------------------------------------------------
+      // 12. ARRANQUE INICIAL
+      // ---------------------------------------------------------
+      window.addEventListener('DOMContentLoaded', async () => {
+        initCanvasInteractions();
+        await loadAllMarketHistories();
+        connectBtcWS();
+        connectGoldWS();
+        startLiveRestFallbackPoller();
+
+        setInterval(() => {
+          const cdBadge = document.getElementById('candle-countdown-badge');
+          if (cdBadge) cdBadge.textContent = `⏱ ${getCandleCountdownText(APP_STATE.timeframe)}`;
+          renderChartCanvas();
+        }, 1000);
+      });
+    </script>
+  </body>
+</html>
